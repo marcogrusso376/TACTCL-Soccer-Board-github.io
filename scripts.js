@@ -294,6 +294,8 @@ let state = {
 
   groupSelection: [],
 
+  selectedPlayerIds: [],
+
   selectedId: null,
 
   selectedBallId: null,
@@ -322,6 +324,8 @@ let undoStack = [];
 let redoStack = [];
 
 let drag = null;
+
+let selectionBox = null;
 
 let dribblePath = [];
 
@@ -1607,6 +1611,58 @@ function showToast(message) {
 
 }
 
+/*setup player numbers*/
+const defaultPlayerNumbers = [
+  1, 2, 5, 4, 3,
+  8, 6, 10,
+  7, 9, 11
+];
+
+const defaultPlayerPositions = [
+  'GK', 'LB', 'LCB', 'RCB', 'RB',
+  'LCM', 'CM', 'RCM',
+  'LW', 'ST', 'RW'
+];
+
+const formationPositionIndexes = {
+
+  '4-3-3': {
+    GK: 0, LB: 1, LCB: 2, RCB: 3, RB: 4,
+    LCM: 5, CM: 6, RCM: 7,
+    LW: 8, ST: 9, RW: 10
+  },
+
+  '4-2-3-1': {
+    GK: 0, LB: 1, LCB: 2, RCB: 3, RB: 4,
+    LCM: 5, CM: 6,
+    LW: 7, RCM: 8, RW: 9, ST: 10
+  },
+
+  '3-5-2': {
+    GK: 0, CCB: 1, LCB: 2, RCB: 3,
+    LW: 4, LCM: 5, CM: 6, RCM: 7,
+    RB: 8, LS: 9, RS: 10
+  },
+
+  '3-4-3': {
+    GK: 0, LCB: 1, CM: 2, RCB: 3,
+    LB: 4, LCM: 5, RCM: 6, RB: 7,
+    LW: 8, ST: 9, RW: 10
+  },
+
+  '5-3-2': {
+    GK: 0, LB: 2, LCB: 3, RCB: 4,
+    RB: 5, LCM: 6, CM: 7, RCM: 8,
+    LW: 1, ST: 9, RW: 10
+  },
+
+  '4-4-2': {
+    GK: 0, LB: 1, LCB: 2, RCB: 3,
+    RB: 4, LW: 5, LCM: 6, CM: 7,
+    RW: 8, ST: 9, RCM: 10
+  }
+
+};
 
 /* =========================================================
    7. CREATE TEAMS
@@ -1622,7 +1678,9 @@ function makeTeam(team, formation = '4-3-3') {
 
     team: team,
 
-    number: i + 1,
+    number: defaultPlayerNumbers[i] ?? i + 1,
+
+    position: defaultPlayerPositions[i],
 
     name: '',
 
@@ -1685,7 +1743,7 @@ function render() {
 
     el.className = `player ${player.team}
       ${player.role === 'goalkeeper' ? 'goalkeeper' : ''}
-      ${state.selectedId === player.id ? 'selected' : ''}
+      ${state.selectedId === player.id || state.selectedPlayerIds.includes(player.id) ? 'selected' : ''}
       ${state.groupSelection.includes(player.id) ? 'group-selected' : ''}`;
 
     el.style.left = `${player.x}%`;
@@ -1935,14 +1993,47 @@ function onPlayerPointerDown(event) {
   return;
 }
 
+    snapshot();
 
-  snapshot();
+    // If this player belongs to a multi-selection, drag everyone together.
+    if (
+      state.tool === 'select' &&
+      state.selectedPlayerIds.includes(id) &&
+      state.selectedPlayerIds.length > 1
+    ) {
 
-  state.selectedId = id;
+      state.selectedId = id;
+      state.selectedBallId = null;
+      state.activeTeam = player.team;
 
-  state.selectedBallId = null;
+      drag = {
+        type: 'players',
+        ids: [...state.selectedPlayerIds],
+        startPoint: coordsFromEvent(event),
+        startPositions: state.players
+          .filter(p => state.selectedPlayerIds.includes(p.id))
+          .map(p => ({
+            id: p.id,
+            x: p.x,
+            y: p.y
+          }))
+      };
 
-  state.activeTeam = player.team;
+      event.currentTarget.setPointerCapture(event.pointerId);
+
+      updateEditor();
+
+      return;
+
+    }
+
+    // Otherwise, select and drag just this player.
+    state.selectedId = id;
+    state.selectedPlayerIds = [id];
+
+    state.selectedBallId = null;
+
+    state.activeTeam = player.team;
 
 
   // Find the closest ball that is close enough to be attached.
@@ -2448,6 +2539,7 @@ pitch.addEventListener('pointermove', event => {
   // or a freehand drawing is currently in progress.
   if (
     !drag &&
+    !selectionBox &&
     !currentPath &&
     !drawStart &&
     !zoneStart &&
@@ -2461,6 +2553,61 @@ pitch.addEventListener('pointermove', event => {
 
   // Get the current pointer position on the pitch.
   const point = coordsFromEvent(event);
+
+  // Update the selection box while dragging.
+  if (selectionBox) {
+
+    selectionBox.end = point;
+
+    const left = Math.min(
+      selectionBox.start.x,
+      point.x
+    );
+
+    const top = Math.min(
+      selectionBox.start.y,
+      point.y
+    );
+
+    const width = Math.abs(
+      point.x - selectionBox.start.x
+    );
+
+    const height = Math.abs(
+      point.y - selectionBox.start.y
+    );
+
+    // Update the visible selection rectangle.
+    selectionBox.element.style.left = `${left}%`;
+    selectionBox.element.style.top = `${top}%`;
+    selectionBox.element.style.width = `${width}%`;
+    selectionBox.element.style.height = `${height}%`;
+
+    // Find every player inside the rectangle.
+    state.selectedPlayerIds = state.players
+      .filter(player =>
+        player.x >= left &&
+        player.x <= left + width &&
+        player.y >= top &&
+        player.y <= top + height
+      )
+      .map(player => player.id);
+
+    state.selectedId = state.selectedPlayerIds[0] || null;
+
+    // Update player highlighting without rebuilding the board.
+    playersLayer.querySelectorAll('.player').forEach(el => {
+
+      el.classList.toggle(
+        'selected',
+        state.selectedPlayerIds.includes(el.dataset.id)
+      );
+
+    });
+
+    return;
+
+  }
 
   // Move the automatic curved-pass handle for this frame transition.
 if (animationCurveHandleDrag) {
@@ -2593,6 +2740,47 @@ if (zoneStart) {
 
   renderDrawings();
 }
+
+  // Move all selected players together.
+  if (drag && drag.type === 'players') {
+
+    const deltaX = point.x - drag.startPoint.x;
+    const deltaY = point.y - drag.startPoint.y;
+
+    drag.startPositions.forEach(start => {
+
+      const player = state.players.find(
+        p => p.id === start.id
+      );
+
+      if (!player) return;
+
+      player.x = Math.max(
+        0,
+        Math.min(100, start.x + deltaX)
+      );
+
+      player.y = Math.max(
+        0,
+        Math.min(100, start.y + deltaY)
+      );
+
+      const element = playersLayer.querySelector(
+        `[data-id="${CSS.escape(player.id)}"]`
+      );
+
+      if (element) {
+
+        element.style.left = `${player.x}%`;
+        element.style.top = `${player.y}%`;
+
+      }
+
+    });
+
+    renderDrawings();
+
+  }
 
   // Move a player.
   if (drag && drag.type === 'player') {
@@ -2777,6 +2965,33 @@ if (zoneStart) {
 
 
 window.addEventListener('pointerup', () => {
+
+  // Finish the multi-player selection box.
+  if (selectionBox) {
+
+    const width = Math.abs(
+      selectionBox.end.x - selectionBox.start.x
+    );
+
+    const height = Math.abs(
+      selectionBox.end.y - selectionBox.start.y
+    );
+
+    selectionBox.element.remove();
+
+    selectionBox = null;
+
+    // A simple click on empty space clears the selection.
+    if (width < 0.5 && height < 0.5) {
+
+      state.selectedPlayerIds = [];
+      state.selectedId = null;
+
+    }
+
+    render();
+
+  }
 
   drag = null;
 
@@ -3102,9 +3317,36 @@ pitch.addEventListener('pointerdown', event => {
 
     renderDrawings();
 
+    // Start a selection box when dragging on empty field space.
+    snapshot();
+
+    const box = document.createElement('div');
+
+    box.style.position = 'absolute';
+    box.style.border = '2px solid #ffffff';
+    box.style.background = 'rgba(255, 255, 255, 0.15)';
+    box.style.pointerEvents = 'none';
+    box.style.zIndex = '50';
+    box.style.boxSizing = 'border-box';
+
+    pitch.appendChild(box);
+
+    selectionBox = {
+      start: point,
+      end: point,
+      element: box
+    };
+
+    state.selectedPlayerIds = [];
+    state.selectedId = null;
+
+    pitch.setPointerCapture(event.pointerId);
+
     return;
 
   }
+
+  
 
   // Start drawing an arrow or straight line.
   if (state.tool === 'arrow' || state.tool === 'line') {
@@ -5130,13 +5372,37 @@ function applyFormation(team, formation) {
     player => player.team === team
   );
 
-  coords.forEach(([x, y], i) => {
+  const positionIndexes = formationPositionIndexes[formation];
 
-    if (teamPlayers[i]) {
+  console.table(
+  teamPlayers.map(player => ({
+    number: player.number,
+    position: player.position,
+    targetIndex: positionIndexes?.[player.position],
+    targetCoordinates: coords[positionIndexes?.[player.position]]
+  }))
+);
 
-      teamPlayers[i].x = team === 'home' ? x : 100 - x;
+  teamPlayers.forEach((player, i) => {
 
-      teamPlayers[i].y = y;
+    // Give older players their missing positional identity.
+    if (!player.position) {
+      player.position = defaultPlayerPositions[i];
+    }
+
+    const positionIndex = positionIndexes
+      ? positionIndexes[player.position] ?? i
+      : i;
+
+    const positionCoords = coords[positionIndex];
+
+    if (positionCoords) {
+
+      const [x, y] = positionCoords;
+
+      player.x = team === 'home' ? x : 100 - x;
+
+      player.y = y;
 
     }
 
