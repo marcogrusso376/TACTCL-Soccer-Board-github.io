@@ -274,7 +274,7 @@
 
         <!-- DIAGRAM STANDARDS TOGGLE -->
         <label class="switch-row" for="standardsToggle">
-          <span>Automatic Arrows</span>
+          <span>Automate all player arrows</span>
           <span class="switch">
             <input type="checkbox" id="standardsToggle">
             <span class="switch-slider"></span>
@@ -310,6 +310,35 @@
                 <path d="M45,1 L56,6 L45,11" fill="none" stroke="currentColor" stroke-width="2"/>
               </svg>
               <div>Dribble<small>Player with the ball, squiggly</small></div>
+            </button>
+
+            <button class="style-button" data-style="curved-pass" type="button">
+              <svg viewBox="0 0 60 20" width="52" height="20">
+                <path d="M2 16 Q28 -4 50 10"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"/>
+                <path d="M44 5 L55 10 L44 15"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"/>
+              </svg>
+              <div>Curved Pass<small>Ball in the air, solid</small></div>
+            </button>
+
+            <button class="style-button" data-style="curved-run" type="button">
+              <svg viewBox="0 0 60 20" width="52" height="20">
+                <path d="M2 16 Q28 -4 50 10"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-dasharray="7 5"/>
+                <path d="M44 5 L55 10 L44 15"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"/>
+              </svg>
+              <div>Curved Run<small>Player movement, curved</small></div>
             </button>
 
           </div>
@@ -541,7 +570,7 @@
             <option value="0.5">0.5×</option>
             <option value="0.75">0.75x</option>
             <option value="1" selected>1×</option>
-            <option value="1.5"></option>
+            <option value="1.5">1.5x</option>
             <option value="2">2×</option>
           </select>
 
@@ -558,7 +587,7 @@
       <div class="workspace-footer">
 
         <span id="boardHint">
-          Drag players and the ball to reposition them.
+          Click players, balls, and other objects to reposition or update them.
         </span>
 
 
@@ -722,6 +751,16 @@
 
             </select>
 
+            <!-- Curve this player's movement -->
+            <label class="switch-row" for="curvePlayerMovementToggle">
+              <span>Curve Player Movement</span>
+
+              <span class="switch">
+                <input type="checkbox" id="curvePlayerMovementToggle">
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+
             <!-- Delete selected player -->
             <button
               class="wide-button danger-button"
@@ -732,6 +771,21 @@
             </button>
 
           </div>
+
+        </div>
+
+        <div id="ballFields" hidden>
+
+          <h3>BALL OPTIONS</h3>
+
+          <label class="switch-row" for="followCurvedPassToggle">
+            <span>Curve Ball Movement</span>
+
+            <span class="switch">
+              <input type="checkbox" id="followCurvedPassToggle">
+              <span class="switch-slider"></span>
+            </span>
+          </label>
 
         </div>
 

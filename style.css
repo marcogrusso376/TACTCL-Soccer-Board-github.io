@@ -303,7 +303,7 @@ button {
 
 .field-label {
   display: block;
-  color: #6d7888;
+  color: #ffffff;
   font-size: 10px;
   font-weight: 700;
   margin: 11px 0 6px;
@@ -416,9 +416,15 @@ button {
 }
 
 .danger-button {
-  color: #5e4bb3;
+  color: #ffffff;
   border-color: #dedaf0;
-  background: #fffafa;
+  background: #ff0000;
+}
+
+.danger-button:hover{
+  color: #ffffff;
+  border-color: #dedaf0;
+  background: #bd0000;
 }
 
 .sidebar-footer {
@@ -1175,6 +1181,22 @@ button {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.animation-curve-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #536176;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.animation-curve-toggle input {
+  accent-color: #4936b5;
+  cursor: pointer;
 }
 
 .animation-actions button:disabled {

@@ -134,6 +134,55 @@ const playNextFrameBtn = document.getElementById('playNextFrameBtn');
 const playFullAnimationBtn = document.getElementById('playFullAnimationBtn');
 const animationSpeedSelect = document.getElementById('animationSpeed');
 
+const followCurvedPassToggle =
+  document.getElementById('followCurvedPassToggle');
+
+followCurvedPassToggle?.addEventListener('change', () => {
+
+  if (state.animation) {
+
+    const frame = state.animation.frames[
+      state.animation.activeFrame
+    ];
+
+    if (frame) {
+      frame.curveBallMovementEnabled =
+        followCurvedPassToggle.checked;
+    }
+
+  }
+
+  renderDrawings();
+
+});
+
+document.getElementById('curvePlayerMovementToggle')
+  ?.addEventListener('change', event => {
+
+    if (isAnimating || !state.animation || !state.selectedId) return;
+
+    const frame = state.animation.frames[
+      state.animation.activeFrame
+    ];
+
+    if (!frame) return;
+
+    snapshot();
+
+    const ids = getCurvedPlayerIds(frame);
+
+    if (event.target.checked) {
+      ids.add(state.selectedId);
+    } else {
+      ids.delete(state.selectedId);
+    }
+
+    frame.curvedPlayerIds = [...ids];
+
+    renderDrawings();
+
+  });
+
 const MAX_ANIMATION_FRAMES = 10;
 const FRAME_ANIMATION_DURATION = 1000;
 
@@ -247,6 +296,8 @@ let state = {
 
   selectedId: null,
 
+  selectedBallId: null,
+
   activeTeam: 'home',
 
   tool: 'select',
@@ -275,6 +326,12 @@ let drag = null;
 let dribblePath = [];
 
 let drawStart = null;
+
+let selectedCurveIndex = null;
+
+let curveHandleDrag = false;
+
+let animationCurveHandleDrag = null;
 
 let zoneStart = null;
 
@@ -533,6 +590,14 @@ function captureFrame() {
 
     balls: deepCopy(state.balls),
 
+    curvedPassPaths: {},
+
+    curveBallMovementEnabled: false,
+
+    curvedPlayerPaths: {},
+
+    curvedPlayerIds: [],
+
     drawings: deepCopy(state.drawings),
 
     groups: deepCopy(state.groups),
@@ -563,6 +628,9 @@ function saveActiveFrame() {
   }));
 
   frame.balls = deepCopy(state.balls);
+
+  frame.curveBallMovementEnabled =
+    !!followCurvedPassToggle?.checked;
 
   frame.drawings = deepCopy(state.drawings);
 
@@ -621,6 +689,11 @@ function applyAnimationFrame(frameIndex) {
 
   state.animation.activeFrame = frameIndex;
 
+  if (followCurvedPassToggle) {
+    followCurvedPassToggle.checked =
+      !!frame.curveBallMovementEnabled;
+  }
+
 }
 
 
@@ -658,6 +731,14 @@ function removePlayerFromAnimationFrames(playerId) {
     frame.positions = frame.positions.filter(
       position => position.id !== playerId
     );
+
+    if (frame.curvedPlayerPaths) delete frame.curvedPlayerPaths[playerId];
+
+    if (frame.curvedPlayerIds) {
+      frame.curvedPlayerIds = frame.curvedPlayerIds.filter(
+        id => id !== playerId
+      );
+    }
 
   });
 
@@ -860,6 +941,12 @@ if (addFrameBtn) {
 
       const newFrame = deepCopy(currentFrame);
 
+      // A new frame creates a new ball-movement transition.
+      newFrame.curvedPassPaths = {};
+      newFrame.curveBallMovementEnabled = false;
+      newFrame.curvedPlayerPaths = {};
+      newFrame.curvedPlayerIds = [];
+
       state.animation.frames.push(newFrame);
 
       state.animation.activeFrame =
@@ -1016,6 +1103,151 @@ function animateToFrame(targetIndex) {
       ])
     );
 
+    // Use the automatically created animation curve first.
+    const transition = {
+      targetIndex,
+      startFrame: state.animation.frames[targetIndex - 1],
+      targetFrame
+    };
+
+    const useAutomaticCurvedPass =
+      !!followCurvedPassToggle?.checked;
+
+    if (useAutomaticCurvedPass) {
+      ensureAnimationCurvedPassPaths(transition);
+    }
+
+    const curvedBallPaths = new Map();
+
+    if (followCurvedPassToggle?.checked) {
+
+      state.balls.forEach(ball => {
+
+        const savedCurve = useAutomaticCurvedPass
+          ? targetFrame.curvedPassPaths?.[ball.id]
+          : null;
+
+        if (
+          savedCurve &&
+          Number.isFinite(savedCurve.cx) &&
+          Number.isFinite(savedCurve.cy)
+        ) {
+          curvedBallPaths.set(ball.id, {
+            cx: savedCurve.cx / 10,
+            cy: savedCurve.cy / 6.4
+          });
+
+          return;
+        }
+
+        const start = startBallMap.get(ball.id);
+        const end = endBallMap.get(ball.id);
+
+        if (!start || !end) return;
+
+        const matchingCurve = state.drawings.find(drawing => {
+
+          if (
+            drawing.type !== 'arrow' ||
+            drawing.style !== 'curved-pass' ||
+            !Number.isFinite(drawing.cx) ||
+            !Number.isFinite(drawing.cy)
+          ) {
+            return false;
+          }
+
+          const drawingStart = {
+            x: drawing.x1 / 10,
+            y: drawing.y1 / 6.4
+          };
+
+          const drawingEnd = {
+            x: drawing.x2 / 10,
+            y: drawing.y2 / 6.4
+          };
+
+          return (
+            pitchDistance(drawingStart, start) <= 3 &&
+            pitchDistance(drawingEnd, end) <= 3
+          );
+
+        });
+
+        if (matchingCurve) {
+
+          curvedBallPaths.set(ball.id, {
+            cx: matchingCurve.cx / 10,
+            cy: matchingCurve.cy / 6.4
+          });
+
+        }
+
+      });
+
+    }
+
+    // Curved players follow their own curve into the next frame.
+    const curvedPlayerPaths = new Map();
+
+    const curvedPlayerIds = getCurvedPlayerIds(
+      state.animation.frames[targetIndex - 1]
+    );
+
+    if (curvedPlayerIds.size > 0) {
+
+      ensureAnimationCurvedPlayerPaths(transition);
+
+      curvedPlayerIds.forEach(id => {
+
+        const savedCurve = targetFrame.curvedPlayerPaths?.[id];
+
+        if (
+          savedCurve &&
+          Number.isFinite(savedCurve.cx) &&
+          Number.isFinite(savedCurve.cy)
+        ) {
+          curvedPlayerPaths.set(id, {
+            cx: savedCurve.cx / 10,
+            cy: savedCurve.cy / 6.4
+          });
+        }
+
+      });
+
+      // A ball carried by a curved player follows the same curve.
+      state.balls.forEach(ball => {
+
+        if (curvedBallPaths.has(ball.id)) return;
+
+        const ballStart = startBallMap.get(ball.id);
+        const ballEnd = endBallMap.get(ball.id);
+
+        const carrierId = findBallCarrierId(
+          ballStart,
+          ballEnd,
+          startPositionMap,
+          targetPositionMap
+        );
+
+        const curve = carrierId && curvedPlayerPaths.get(carrierId);
+
+        if (!curve) return;
+
+        const playerStart = startPositionMap.get(carrierId);
+        const playerEnd = targetPositionMap.get(carrierId);
+
+        // Keep the ball's offset from the player the whole way.
+        curvedBallPaths.set(ball.id, {
+          cx: curve.cx +
+            ((ballStart.x - playerStart.x) + (ballEnd.x - playerEnd.x)) / 2,
+          cy: curve.cy +
+            ((ballStart.y - playerStart.y) + (ballEnd.y - playerEnd.y)) / 2
+        });
+
+      });
+
+    }
+
     let startTime = performance.now();
 
 
@@ -1050,13 +1282,34 @@ function animateToFrame(targetIndex) {
 
         if (!start || !end) return;
 
-        player.x = start.x + (
-          end.x - start.x
-        ) * easedProgress;
+        const playerCurve = curvedPlayerPaths.get(player.id);
 
-        player.y = start.y + (
-          end.y - start.y
-        ) * easedProgress;
+        if (playerCurve) {
+
+          const t = easedProgress;
+          const inverse = 1 - t;
+
+          player.x =
+            inverse * inverse * start.x +
+            2 * inverse * t * playerCurve.cx +
+            t * t * end.x;
+
+          player.y =
+            inverse * inverse * start.y +
+            2 * inverse * t * playerCurve.cy +
+            t * t * end.y;
+
+        } else {
+
+          player.x = start.x + (
+            end.x - start.x
+          ) * easedProgress;
+
+          player.y = start.y + (
+            end.y - start.y
+          ) * easedProgress;
+
+        }
 
 
         const element = playersLayer.querySelector(
@@ -1084,13 +1337,36 @@ function animateToFrame(targetIndex) {
 
         if (!start || !end) return;
 
-        ball.x = start.x + (
-          end.x - start.x
-        ) * easedProgress;
+        const curvedPath = curvedBallPaths.get(ball.id);
 
-        ball.y = start.y + (
-          end.y - start.y
-        ) * easedProgress;
+        if (curvedPath) {
+
+          const t = easedProgress;
+          const inverse = 1 - t;
+
+          // Follow the quadratic curved-pass path.
+          ball.x =
+            inverse * inverse * start.x +
+            2 * inverse * t * curvedPath.cx +
+            t * t * end.x;
+
+          ball.y =
+            inverse * inverse * start.y +
+            2 * inverse * t * curvedPath.cy +
+            t * t * end.y;
+
+        } else {
+
+          // Keep the original straight-line movement.
+          ball.x = start.x + (
+            end.x - start.x
+          ) * easedProgress;
+
+          ball.y = start.y + (
+            end.y - start.y
+          ) * easedProgress;
+
+        }
 
         const ballElement = getBallElement(ball.id);
 
@@ -1511,17 +1787,39 @@ function updateEditor() {
     p => p.id === state.selectedId
   );
 
+  const ball = state.balls.find(
+    b => b.id === state.selectedBallId
+  );
+
   document.getElementById('playerFields').hidden = !player;
 
-  if (!player) return;
+  document.getElementById('ballFields').hidden = !ball;
 
-  document.getElementById('playerName').value = player.name;
+  if (player) {
 
-  document.getElementById('playerNumber').value = player.number;
+    document.getElementById('playerName').value = player.name;
 
-  document.getElementById('playerTeam').value = player.team;
+    document.getElementById('playerNumber').value = player.number;
 
-  document.getElementById('playerRole').value = player.role || 'outfield';
+    document.getElementById('playerTeam').value = player.team;
+
+    document.getElementById('playerRole').value = player.role || 'outfield';
+
+    const curvePlayerToggle =
+      document.getElementById('curvePlayerMovementToggle');
+
+    if (curvePlayerToggle) {
+
+      const activeFrame = state.animation?.frames[
+        state.animation.activeFrame
+      ];
+
+      curvePlayerToggle.checked =
+        getCurvedPlayerIds(activeFrame).has(player.id);
+
+    }
+
+  }
 
 }
 
@@ -1642,6 +1940,8 @@ function onPlayerPointerDown(event) {
 
   state.selectedId = id;
 
+  state.selectedBallId = null;
+
   state.activeTeam = player.team;
 
 
@@ -1758,54 +2058,382 @@ function onBallPointerDown(event) {
     return;
   }
 
+  state.selectedId = null;
+
+  state.selectedBallId = id;
+
+  updateEditor();
+
   snapshot();
 
-  // Find the closest player to this ball.
+  // Only attach a nearby player if the ball isn't already attached.
   let closestPlayer = null;
   let closestDistance = ATTACH_DISTANCE;
 
-  state.players.forEach(player => {
+  if (!event.shiftKey) {
 
-    const distance = pitchDistance(player, ball);
+    state.players.forEach(player => {
 
-    // Holding Shift drags the ball alone, even with a player in range.
-    if (!event.shiftKey && distance <= closestDistance) {
-      closestDistance = distance;
-      closestPlayer = player;
-    }
+      const distance = pitchDistance(player, ball);
 
-  });
+      if (distance <= closestDistance) {
+        closestDistance = distance;
+        closestPlayer = player;
+      }
+
+    });
+
+  }
 
   // Start dragging this ball.
   drag = {
     type: 'ball',
-
-    // Which ball is being dragged.
     id: ball.id,
-
-    // Attach the closest player if they are within range.
     carriesPlayer: closestPlayer ? closestPlayer.id : null,
-
-    // Remember the player's position relative to the ball.
-    playerOffsetX: closestPlayer
-      ? closestPlayer.x - ball.x
-      : 0,
-
-    playerOffsetY: closestPlayer
-      ? closestPlayer.y - ball.y
-      : 0
+    playerOffsetX: closestPlayer ? closestPlayer.x - ball.x : 0,
+    playerOffsetY: closestPlayer ? closestPlayer.y - ball.y : 0,
+    startClientX: event.clientX,
+    startClientY: event.clientY
   };
 
-  // Start the dribbling trail at the ball's current position.
-  dribblePath = closestPlayer
-    ? [{ x: ball.x, y: ball.y }]
-    : [];
+    // Start the dribbling trail at the ball's current position.
+    dribblePath = closestPlayer
+      ? [{ x: ball.x, y: ball.y }]
+      : [];
 
-  event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.setPointerCapture(event.pointerId);
+
+  }
+
+// Give curved arrows an automatic arch.
+function setCurveControlPoint(drawing) {
+
+  const x1 = drawing.x1 ?? drawing.x;
+  const y1 = drawing.y1 ?? drawing.y;
+
+  const dx = drawing.x2 - x1;
+  const dy = drawing.y2 - y1;
+
+  const length = Math.hypot(dx, dy);
+
+  if (!Number.isFinite(length) || length === 0) return;
+
+  const arch = Math.min(45, Math.max(18, length * 0.18));
+
+  drawing.cx = (x1 + drawing.x2) / 2 - (dy / length) * arch;
+  drawing.cy = (y1 + drawing.y2) / 2 + (dx / length) * arch;
+
+}
+
+// Get the visible midpoint of a curved arrow.
+function getCurveHandlePoint(drawing) {
+
+  return {
+    x: 0.25 * drawing.x1 + 0.5 * drawing.cx + 0.25 * drawing.x2,
+    y: 0.25 * drawing.y1 + 0.5 * drawing.cy + 0.25 * drawing.y2
+  };
+
+}
+
+// Get the animation transition being edited or played.
+function getAnimationCurvedPassTransition() {
+
+  if (!state.animation) return null;
+
+  const targetIndex =
+    isAnimating && Number.isInteger(animationTargetIndex)
+      ? animationTargetIndex
+      : state.animation.activeFrame + 1;
+
+  if (targetIndex <= 0) return null;
+
+  const startFrame = state.animation.frames[targetIndex - 1];
+  const targetFrame = state.animation.frames[targetIndex];
+
+  if (!startFrame || !targetFrame) return null;
+
+  return {
+    targetIndex,
+    startFrame,
+    targetFrame
+  };
 
 }
 
 
+// Create a default curved path for each ball moving between frames.
+function ensureAnimationCurvedPassPaths(transition) {
+
+  if (!transition) return;
+
+  const { startFrame, targetFrame } = transition;
+
+  if (!targetFrame.curvedPassPaths) {
+    targetFrame.curvedPassPaths = {};
+  }
+
+  const startBalls = new Map(
+    (startFrame.balls || []).map(ball => [ball.id, ball])
+  );
+
+  (targetFrame.balls || []).forEach(endBall => {
+
+    const startBall = startBalls.get(endBall.id);
+
+    if (!startBall) return;
+
+    const existing = targetFrame.curvedPassPaths[endBall.id];
+
+    if (
+      existing &&
+      Number.isFinite(existing.cx) &&
+      Number.isFinite(existing.cy)
+    ) {
+      return;
+    }
+
+    const curve = {
+      x1: startBall.x * 10,
+      y1: startBall.y * 6.4,
+      x2: endBall.x * 10,
+      y2: endBall.y * 6.4
+    };
+
+    setCurveControlPoint(curve);
+
+    targetFrame.curvedPassPaths[endBall.id] = {
+      cx: curve.cx,
+      cy: curve.cy
+    };
+
+  });
+
+}
+
+
+// Which players curve their movement out of this frame.
+function getCurvedPlayerIds(frame) {
+  return new Set(frame?.curvedPlayerIds || []);
+}
+
+// Create a default curved path for each curved player moving between frames.
+function ensureAnimationCurvedPlayerPaths(transition) {
+
+  if (!transition) return;
+
+  const { startFrame, targetFrame } = transition;
+
+  const curvedIds = getCurvedPlayerIds(startFrame);
+
+  if (!targetFrame.curvedPlayerPaths) {
+    targetFrame.curvedPlayerPaths = {};
+  }
+
+  const startPositions = new Map(
+    (startFrame.positions || []).map(position => [position.id, position])
+  );
+
+  (targetFrame.positions || []).forEach(endPosition => {
+
+    if (!curvedIds.has(endPosition.id)) return;
+
+    const startPosition = startPositions.get(endPosition.id);
+
+    if (!startPosition) return;
+
+    const existing = targetFrame.curvedPlayerPaths[endPosition.id];
+
+    if (
+      existing &&
+      Number.isFinite(existing.cx) &&
+      Number.isFinite(existing.cy)
+    ) {
+      return;
+    }
+
+    const curve = {
+      x1: startPosition.x * 10,
+      y1: startPosition.y * 6.4,
+      x2: endPosition.x * 10,
+      y2: endPosition.y * 6.4
+    };
+
+    setCurveControlPoint(curve);
+
+    targetFrame.curvedPlayerPaths[endPosition.id] = {
+      cx: curve.cx,
+      cy: curve.cy
+    };
+
+  });
+
+}
+
+// Return curve data for every curved player, with start and end positions.
+function getAnimationCurvedPlayerDrawings(transition) {
+
+  if (!transition) return [];
+
+  const { startFrame, targetFrame } = transition;
+
+  ensureAnimationCurvedPlayerPaths(transition);
+
+  const curvedIds = getCurvedPlayerIds(startFrame);
+
+  const startPositions = new Map(
+    (startFrame.positions || []).map(position => [position.id, position])
+  );
+
+  return (targetFrame.positions || []).flatMap(endPosition => {
+
+    if (!curvedIds.has(endPosition.id)) return [];
+
+    const startPosition = startPositions.get(endPosition.id);
+    const curve = targetFrame.curvedPlayerPaths?.[endPosition.id];
+
+    if (
+      !startPosition ||
+      !curve ||
+      !Number.isFinite(curve.cx) ||
+      !Number.isFinite(curve.cy)
+    ) {
+      return [];
+    }
+
+    if (
+      Math.hypot(
+        endPosition.x - startPosition.x,
+        endPosition.y - startPosition.y
+      ) < MOVEMENT_THRESHOLD
+    ) {
+      return [];
+    }
+
+    return [{
+      playerId: endPosition.id,
+      x1: startPosition.x * 10,
+      y1: startPosition.y * 6.4,
+      x2: endPosition.x * 10,
+      y2: endPosition.y * 6.4,
+      cx: curve.cx,
+      cy: curve.cy
+    }];
+
+  });
+
+}
+
+// Split a quadratic curve where it is closest to a point.
+function splitCurveNearPoint(x1, y1, cx, cy, x2, y2, px, py) {
+
+  let bestT = 0;
+  let bestDist = Infinity;
+
+  for (let i = 0; i <= 100; i++) {
+
+    const t = i / 100;
+    const inv = 1 - t;
+
+    const qx = inv * inv * x1 + 2 * inv * t * cx + t * t * x2;
+    const qy = inv * inv * y1 + 2 * inv * t * cy + t * t * y2;
+
+    const d = Math.hypot(qx - px, qy - py);
+
+    if (d < bestDist) {
+      bestDist = d;
+      bestT = t;
+    }
+
+  }
+
+  const inv = 1 - bestT;
+
+  return {
+    t: bestT,
+    cx: x1 + bestT * (cx - x1),
+    cy: y1 + bestT * (cy - y1),
+    x2: inv * inv * x1 + 2 * inv * bestT * cx + bestT * bestT * x2,
+    y2: inv * inv * y1 + 2 * inv * bestT * cy + bestT * bestT * y2
+  };
+
+}
+
+// Return the curve data with its ball's start and end positions.
+function getAnimationCurvedPassDrawings(transition) {
+
+  if (!transition) return [];
+
+  const { startFrame, targetFrame } = transition;
+
+  const startBalls = new Map(
+    (startFrame.balls || []).map(ball => [ball.id, ball])
+  );
+
+  ensureAnimationCurvedPassPaths(transition);
+
+  return (targetFrame.balls || []).flatMap(endBall => {
+
+    const startBall = startBalls.get(endBall.id);
+    const curve = targetFrame.curvedPassPaths?.[endBall.id];
+
+    if (
+      !startBall ||
+      !curve ||
+      !Number.isFinite(curve.cx) ||
+      !Number.isFinite(curve.cy)
+    ) {
+      return [];
+    }
+
+    return [{
+      ballId: endBall.id,
+      x1: startBall.x * 10,
+      y1: startBall.y * 6.4,
+      x2: endBall.x * 10,
+      y2: endBall.y * 6.4,
+      cx: curve.cx,
+      cy: curve.cy
+    }];
+
+  });
+
+}
+
+// Measure how close a click is to a curved arrow.
+function distanceToCurve(drawing, x, y) {
+
+  let closestDistance = Infinity;
+
+  for (let i = 0; i <= 30; i++) {
+
+    const t = i / 30;
+    const inverse = 1 - t;
+
+    const curveX =
+      inverse * inverse * drawing.x1 +
+      2 * inverse * t * drawing.cx +
+      t * t * drawing.x2;
+
+    const curveY =
+      inverse * inverse * drawing.y1 +
+      2 * inverse * t * drawing.cy +
+      t * t * drawing.y2;
+
+    const distance = Math.hypot(
+      x - curveX,
+      y - curveY
+    );
+
+    closestDistance = Math.min(
+      closestDistance,
+      distance
+    );
+
+  }
+
+  return closestDistance;
+
+}
 
 /* =========================================================
    15. HANDLE MOVEMENT
@@ -1818,7 +2446,14 @@ pitch.addEventListener('pointermove', event => {
 
   // Continue if either an object is being dragged
   // or a freehand drawing is currently in progress.
-  if (!drag && !currentPath && !drawStart && !zoneStart) return;
+  if (
+    !drag &&
+    !currentPath &&
+    !drawStart &&
+    !zoneStart &&
+    !curveHandleDrag &&
+    !animationCurveHandleDrag
+  ) return;
 
   if (drag) {
     console.log("DRAGGING:", drag);
@@ -1826,6 +2461,109 @@ pitch.addEventListener('pointermove', event => {
 
   // Get the current pointer position on the pitch.
   const point = coordsFromEvent(event);
+
+  // Move the automatic curved-pass handle for this frame transition.
+if (animationCurveHandleDrag) {
+
+  const frame = state.animation?.frames[
+    animationCurveHandleDrag.frameIndex
+  ];
+
+  const draggingPlayer = !!animationCurveHandleDrag.playerId;
+
+  const curve = draggingPlayer
+    ? frame?.curvedPlayerPaths?.[animationCurveHandleDrag.playerId]
+    : frame?.curvedPassPaths?.[animationCurveHandleDrag.ballId];
+
+  if (curve && draggingPlayer) {
+
+    const startFrame = state.animation.frames[
+      animationCurveHandleDrag.frameIndex - 1
+    ];
+
+    const startPlayer = (startFrame?.positions || []).find(
+      position => position.id === animationCurveHandleDrag.playerId
+    );
+
+    const endPlayer = (frame?.positions || []).find(
+      position => position.id === animationCurveHandleDrag.playerId
+    );
+
+    if (startPlayer && endPlayer) {
+
+      const handleX = point.x * 10;
+      const handleY = point.y * 6.4;
+
+      curve.cx =
+        2 * handleX - 0.5 * (startPlayer.x * 10 + endPlayer.x * 10);
+
+      curve.cy =
+        2 * handleY - 0.5 * (startPlayer.y * 6.4 + endPlayer.y * 6.4);
+
+      renderDrawings();
+
+    }
+
+  } else if (curve) {
+
+    const startFrame = state.animation.frames[
+      animationCurveHandleDrag.frameIndex - 1
+    ];
+
+    const endFrame = frame;
+
+    const startBall = (startFrame?.balls || []).find(
+      ball => ball.id === animationCurveHandleDrag.ballId
+    );
+
+    const endBall = (endFrame?.balls || []).find(
+      ball => ball.id === animationCurveHandleDrag.ballId
+    );
+
+    if (startBall && endBall) {
+
+      const handleX = point.x * 10;
+      const handleY = point.y * 6.4;
+
+      curve.cx =
+        2 * handleX - 0.5 * (startBall.x * 10 + endBall.x * 10);
+
+      curve.cy =
+        2 * handleY - 0.5 * (startBall.y * 6.4 + endBall.y * 6.4);
+
+      renderDrawings();
+
+    }
+
+  }
+
+  return;
+
+}
+
+  // Move the visible midpoint handle and reshape the curve.
+  if (curveHandleDrag && selectedCurveIndex !== null) {
+
+    const drawing = state.drawings[selectedCurveIndex];
+
+    if (drawing) {
+
+      const handleX = point.x * 10;
+      const handleY = point.y * 6.4;
+
+      drawing.cx =
+        2 * handleX - 0.5 * (drawing.x1 + drawing.x2);
+
+      drawing.cy =
+        2 * handleY - 0.5 * (drawing.y1 + drawing.y2);
+
+      renderDrawings();
+
+    }
+
+    return;
+
+  }
 
   // Update the live arrow or line preview.
   if (drawStart) {
@@ -1837,6 +2575,13 @@ pitch.addEventListener('pointermove', event => {
       drawStart.type === 'arrow'
         ? state.arrowStyle
         : null;
+
+    if (
+      drawStart.style === 'curved-pass' ||
+      drawStart.style === 'curved-run'
+    ) {
+      setCurveControlPoint(drawStart);
+    }
 
     renderDrawings();
 
@@ -1941,6 +2686,21 @@ if (zoneStart) {
 
     if (ball) {
 
+      // Detach the ball from the player once the user starts dragging it.
+      if (drag.carriesPlayer) {
+
+        const movement = Math.hypot(
+          event.clientX - drag.startClientX,
+          event.clientY - drag.startClientY
+        );
+
+        if (movement > 4) {
+          drag.carriesPlayer = null;
+          dribblePath = [];
+        }
+
+      }
+
       ball.x = point.x;
       ball.y = point.y;
 
@@ -2024,6 +2784,10 @@ window.addEventListener('pointerup', () => {
 
   currentPath = null;
 
+  curveHandleDrag = false;
+
+  animationCurveHandleDrag = null;
+
   // Remove the temporary dribbling trail.
   renderDrawings();
 
@@ -2040,6 +2804,52 @@ pitch.addEventListener('pointerdown', event => {
 
   const point = coordsFromEvent(event);
 
+  // In Curved Pass mode, let the user grab the automatic pass handle.
+  if (state.animation) {
+
+    const transition = getAnimationCurvedPassTransition();
+
+    if (transition && !isAnimating) {
+
+      const curves = [
+        ...(followCurvedPassToggle?.checked
+          ? getAnimationCurvedPassDrawings(transition)
+          : []),
+        ...getAnimationCurvedPlayerDrawings(transition)
+      ];
+      const clickX = point.x * 10;
+      const clickY = point.y * 6.4;
+
+      for (const curve of curves) {
+
+        const handlePoint = getCurveHandlePoint(curve);
+
+        const distance = Math.hypot(
+          clickX - handlePoint.x,
+          clickY - handlePoint.y
+        );
+
+        if (distance <= 13) {
+
+          snapshot();
+
+          animationCurveHandleDrag = {
+            frameIndex: transition.targetIndex,
+            ballId: curve.ballId,
+            playerId: curve.playerId
+          };
+
+          pitch.setPointerCapture(event.pointerId);
+
+          return;
+
+        }
+
+      }
+
+    }
+
+  }
 
   // Do nothing when the Group tool is active.
   if (state.tool === 'group') {
@@ -2217,6 +3027,84 @@ pitch.addEventListener('pointerdown', event => {
 
   }
 
+  // Select and adjust curved arrows using the Select tool.
+  if (state.tool === 'select') {
+
+    const clickX = point.x * 10;
+    const clickY = point.y * 6.4;
+
+    // Check whether the user clicked the selected curve's handle.
+    if (selectedCurveIndex !== null) {
+
+      const selectedDrawing =
+        state.drawings[selectedCurveIndex];
+
+      if (selectedDrawing) {
+
+        const handlePoint = getCurveHandlePoint(selectedDrawing);
+
+        const handleDistance = Math.hypot(
+          clickX - handlePoint.x,
+          clickY - handlePoint.y
+        );
+
+        if (handleDistance <= 12) {
+
+          snapshot();
+
+          curveHandleDrag = true;
+
+          pitch.setPointerCapture(event.pointerId);
+
+          return;
+
+        }
+
+      }
+
+    }
+
+    // Otherwise, check whether the user clicked a curved arrow.
+    let closestIndex = null;
+    let closestDistance = Infinity;
+
+    state.drawings.forEach((drawing, index) => {
+
+      if (
+        drawing.style !== 'curved-pass' &&
+        drawing.style !== 'curved-run'
+      ) return;
+
+      const distance = distanceToCurve(
+        drawing,
+        clickX,
+        clickY
+      );
+
+      if (distance < closestDistance) {
+
+        closestDistance = distance;
+        closestIndex = index;
+
+      }
+
+    });
+
+    if (closestIndex !== null && closestDistance <= 12) {
+
+      selectedCurveIndex = closestIndex;
+
+    } else {
+
+      selectedCurveIndex = null;
+
+    }
+
+    renderDrawings();
+
+    return;
+
+  }
 
   // Start drawing an arrow or straight line.
   if (state.tool === 'arrow' || state.tool === 'line') {
@@ -2270,6 +3158,8 @@ pitch.addEventListener('pointerdown', event => {
   // Clicking empty pitch with Select clears selection.
   state.selectedId = null;
 
+  state.selectedBallId = null;
+
   render();
 
 });
@@ -2315,9 +3205,8 @@ pitch.addEventListener('pointerup', event => {
 
   snapshot();
 
-  state.drawings.push({
+  const newDrawing = {
     type: drawStart.type,
-    // Apply the selected style to every arrow.
     style: drawStart.type === 'arrow'
       ? state.arrowStyle
       : null,
@@ -2326,7 +3215,16 @@ pitch.addEventListener('pointerup', event => {
     x2: end.x * 10,
     y2: end.y * 6.4,
     color: '#fff'
-  });
+  };
+
+  if (
+    newDrawing.style === 'curved-pass' ||
+    newDrawing.style === 'curved-run'
+  ) {
+    setCurveControlPoint(newDrawing);
+  }
+
+  state.drawings.push(newDrawing);
 
   drawStart = null;
   render();
@@ -2550,11 +3448,21 @@ function buildSquigglePath(x1, y1, x2, y2, drawLength) {
 
 function drawMovementLines(svgNamespace) {
 
-    if (!state.standardsMode || !SHOW_MOVEMENT_LINES || !state.animation) return;
+  if (!SHOW_MOVEMENT_LINES || !state.animation) return;
+
+  // Automatic Arrows switch. Curved balls draw their own line in the
+  // workshop even when this is off, but nothing else does.
+  const automaticLines = !!state.standardsMode;
 
   const lines = [];
 
+  const curveBallMovementEnabled =
+    !!followCurvedPassToggle?.checked;
+
   if (isAnimating) {
+
+    // Playback only shows lines when Automatic Arrows is on.
+    if (!automaticLines) return;
 
     // PLAYBACK: planned path (faint, with arrowhead) plus the trail behind the player.
     if (!animationTrail) return;
@@ -2591,11 +3499,80 @@ function drawMovementLines(svgNamespace) {
 
     });
 
+    const playbackStartFrame =
+      state.animation.frames[animationTargetIndex - 1];
+
+    const playbackCurvedIds = getCurvedPlayerIds(playbackStartFrame);
+
     state.players.forEach(player => {
 
       const start = animationTrail.get(player.id);
 
       if (!start) return;
+
+      // Curved players get a dashed curve (planned path plus covered part).
+      const playerCurve =
+        playbackCurvedIds.has(player.id) && targetFrame
+          ? targetFrame.curvedPlayerPaths?.[player.id]
+          : null;
+
+      const curveTarget = targetPositions
+        ? targetPositions.get(player.id)
+        : null;
+
+      if (
+        playerCurve &&
+        curveTarget &&
+        Number.isFinite(playerCurve.cx) &&
+        Number.isFinite(playerCurve.cy) &&
+        Math.hypot(curveTarget.x - start.x, curveTarget.y - start.y) >= MOVEMENT_THRESHOLD
+      ) {
+
+        const p0x = start.x * 10;
+        const p0y = start.y * 6.4;
+        const p2x = curveTarget.x * 10;
+        const p2y = curveTarget.y * 6.4;
+
+        lines.push({
+          x1: p0x,
+          y1: p0y,
+          x2: p2x,
+          y2: p2y,
+          cx: playerCurve.cx,
+          cy: playerCurve.cy,
+          curved: true,
+          dashed: true,
+          arrow: true,
+          opacity: 0.45
+        });
+
+        if (
+          Math.hypot(player.x - start.x, player.y - start.y) >= MOVEMENT_THRESHOLD
+        ) {
+
+          const part = splitCurveNearPoint(
+            p0x, p0y, playerCurve.cx, playerCurve.cy, p2x, p2y,
+            player.x * 10, player.y * 6.4
+          );
+
+          lines.push({
+            x1: p0x,
+            y1: p0y,
+            cx: part.cx,
+            cy: part.cy,
+            x2: part.x2,
+            y2: part.y2,
+            curved: true,
+            dashed: true,
+            arrow: part.t >= 0.99,
+            opacity: 0.9
+          });
+
+        }
+
+        return;
+
+      }
 
       // The carrier gets the squiggle instead of dashed lines.
       if (carrierIds.has(player.id)) return;
@@ -2650,7 +3627,94 @@ function drawMovementLines(svgNamespace) {
 
         const ballTarget = targetBalls.get(ball.id) || null;
 
+        if (curveBallMovementEnabled && ballTarget) {
+
+          const curve = targetFrame.curvedPassPaths?.[ball.id];
+
+          if (curve) {
+
+            lines.push({
+              x1: startBall.x * 10,
+              y1: startBall.y * 6.4,
+              x2: ballTarget.x * 10,
+              y2: ballTarget.y * 6.4,
+              cx: curve.cx,
+              cy: curve.cy,
+              curved: true,
+              arrow: true,
+              opacity: 0.45,
+              solid: true
+            });
+
+            // Solid part = the stretch of the curve the ball has already covered.
+            if (
+              Math.hypot(
+                ball.x - startBall.x,
+                ball.y - startBall.y
+              ) >= MOVEMENT_THRESHOLD
+            ) {
+
+              const p0x = startBall.x * 10;
+              const p0y = startBall.y * 6.4;
+              const p2x = ballTarget.x * 10;
+              const p2y = ballTarget.y * 6.4;
+              const bx = ball.x * 10;
+              const by = ball.y * 6.4;
+
+              // Find how far along the curve the ball is (t from 0 to 1).
+              let bestT = 0;
+              let bestDist = Infinity;
+
+              for (let i = 0; i <= 100; i++) {
+
+                const t = i / 100;
+                const inv = 1 - t;
+
+                const qx =
+                  inv * inv * p0x + 2 * inv * t * curve.cx + t * t * p2x;
+                const qy =
+                  inv * inv * p0y + 2 * inv * t * curve.cy + t * t * p2y;
+
+                const d = Math.hypot(qx - bx, qy - by);
+
+                if (d < bestDist) {
+                  bestDist = d;
+                  bestT = t;
+                }
+
+              }
+
+              // Split the curve at bestT so the solid piece matches the full one.
+              const inv = 1 - bestT;
+
+              lines.push({
+                x1: p0x,
+                y1: p0y,
+                cx: p0x + bestT * (curve.cx - p0x),
+                cy: p0y + bestT * (curve.cy - p0y),
+                x2: inv * inv * p0x + 2 * inv * bestT * curve.cx + bestT * bestT * p2x,
+                y2: inv * inv * p0y + 2 * inv * bestT * curve.cy + bestT * bestT * p2y,
+                curved: true,
+                // Once fully covered, the arrowhead turns solid too.
+                arrow: bestT >= 0.99,
+                opacity: 1,
+                solid: true
+              });
+
+            }
+
+          }
+
+          return;
+
+        }
+
+        if (!startBall) return;
+
         const carrierId = ballCarriers.get(ball.id);
+
+        // A ball carried by a curved player is shown by the player's curve.
+        if (carrierId && playbackCurvedIds.has(carrierId)) return;
 
         if (
           ballTarget &&
@@ -2737,6 +3801,17 @@ function drawMovementLines(svgNamespace) {
       nextFrame.positions.map(position => [position.id, position])
     );
 
+    // Prepare default curves for every curved player.
+    const editTransition = getAnimationCurvedPassTransition();
+
+    const editCurvedIds = getCurvedPlayerIds(
+      state.animation.frames[state.animation.activeFrame]
+    );
+
+    if (editTransition && editCurvedIds.size > 0) {
+      ensureAnimationCurvedPlayerPaths(editTransition);
+    }
+
     state.players.forEach(player => {
 
       // Skip the player if they are attached to the ball.
@@ -2749,6 +3824,49 @@ function drawMovementLines(svgNamespace) {
       ) {
         return;
       }
+
+      // Curved players always show their curve in the workshop.
+      if (editCurvedIds.has(player.id)) {
+
+        const curve = nextFrame.curvedPlayerPaths?.[player.id];
+
+        const curveTarget = nextPositions.get(player.id);
+
+        if (
+          curve &&
+          curveTarget &&
+          Number.isFinite(curve.cx) &&
+          Number.isFinite(curve.cy)
+        ) {
+
+          if (
+            Math.hypot(curveTarget.x - player.x, curveTarget.y - player.y) >= MOVEMENT_THRESHOLD
+          ) {
+
+            lines.push({
+              x1: player.x * 10,
+              y1: player.y * 6.4,
+              x2: curveTarget.x * 10,
+              y2: curveTarget.y * 6.4,
+              cx: curve.cx,
+              cy: curve.cy,
+              curved: true,
+              dashed: true,
+              arrow: true,
+              opacity: 0.85,
+              handle: true
+            });
+
+          }
+
+          return;
+
+        }
+
+      }
+
+      // Other player lines only appear with Automatic Arrows.
+      if (!automaticLines) return;
 
       const target = nextPositions.get(player.id);
 
@@ -2772,6 +3890,13 @@ function drawMovementLines(svgNamespace) {
       (nextFrame.balls || []).map(ball => [ball.id, ball])
     );
 
+    // Prepare the existing automatic ball lines for Curved Pass.
+    const transition = getAnimationCurvedPassTransition();
+
+    if (curveBallMovementEnabled && transition) {
+      ensureAnimationCurvedPassPaths(transition);
+    }
+
     state.balls.forEach(ball => {
 
       // Don't draw a separate arrow for a ball attached to a player.
@@ -2787,6 +3912,39 @@ function drawMovementLines(svgNamespace) {
       const target = nextBalls.get(ball.id);
 
       if (!target) return;
+
+      if (curveBallMovementEnabled) {
+
+        const curve = nextFrame.curvedPassPaths?.[ball.id];
+
+        if (
+          curve &&
+          Number.isFinite(curve.cx) &&
+          Number.isFinite(curve.cy)
+        ) {
+
+          lines.push({
+            x1: ball.x * 10,
+            y1: ball.y * 6.4,
+            x2: target.x * 10,
+            y2: target.y * 6.4,
+            cx: curve.cx,
+            cy: curve.cy,
+            curved: true,
+            arrow: true,
+            opacity: 0.85,
+            solid: true,
+            handle: true
+          });
+
+        }
+
+        return;
+
+      }
+
+      // Straight ball lines only appear with Automatic Arrows.
+      if (!automaticLines) return;
 
       if (
         Math.hypot(
@@ -2811,7 +3969,63 @@ function drawMovementLines(svgNamespace) {
 
   lines.forEach(item => {
 
-        if (item.squiggle) {
+    // Render the existing automatic ball line as a curve.
+    if (item.curved) {
+
+      const path = document.createElementNS(
+        svgNamespace,
+        'path'
+      );
+
+      path.setAttribute(
+        'd',
+        `M ${item.x1} ${item.y1} Q ${item.cx} ${item.cy} ${item.x2} ${item.y2}`
+      );
+
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', '#fff');
+      path.setAttribute('stroke-width', '3');
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('opacity', item.opacity);
+
+      // Player movement is dashed, ball movement is solid.
+      if (item.dashed) {
+        path.setAttribute('stroke-dasharray', '10 7');
+      }
+
+      if (item.arrow) {
+        path.setAttribute('marker-end', 'url(#arrowhead)');
+      }
+
+      drawingLayer.appendChild(path);
+
+      // Show the draggable purple handle while editing.
+      if (item.handle && !isAnimating) {
+
+        const handle = document.createElementNS(
+          svgNamespace,
+          'circle'
+        );
+
+        const handlePoint = getCurveHandlePoint(item);
+
+        handle.setAttribute('cx', handlePoint.x);
+        handle.setAttribute('cy', handlePoint.y);
+        handle.setAttribute('r', '7');
+        handle.setAttribute('fill', '#fff');
+        handle.setAttribute('stroke', '#4936b5');
+        handle.setAttribute('stroke-width', '3');
+        handle.setAttribute('pointer-events', 'none');
+
+        drawingLayer.appendChild(handle);
+
+      }
+
+      return;
+
+    }
+
+    if (item.squiggle) {
 
       const squiggle = document.createElementNS(svgNamespace, 'path');
 
@@ -3013,6 +4227,8 @@ function renderDrawings() {
         y1: drawStart.y,
         x2: drawStart.x2,
         y2: drawStart.y2,
+        cx: drawStart.cx,
+        cy: drawStart.cy,
         color: '#fff'
       }] : [])
 
@@ -3034,6 +4250,28 @@ function renderDrawings() {
       element.setAttribute('stroke-width', '3');
       element.setAttribute('stroke-linecap', 'round');
       element.setAttribute('stroke-linejoin', 'round');
+
+      } else if (
+        drawing.type === 'arrow' &&
+        (drawing.style === 'curved-pass' || drawing.style === 'curved-run')
+      ) {
+
+        element = document.createElementNS(svgNamespace, 'path');
+
+        element.setAttribute(
+          'd',
+          `M ${drawing.x1} ${drawing.y1} Q ${drawing.cx} ${drawing.cy} ${drawing.x2} ${drawing.y2}`
+        );
+
+        element.setAttribute('fill', 'none');
+        element.setAttribute('stroke', drawing.color);
+        element.setAttribute('stroke-width', '3');
+        element.setAttribute('stroke-linecap', 'round');
+        element.setAttribute('marker-end', 'url(#arrowhead)');
+
+        if (drawing.style === 'curved-run') {
+          element.setAttribute('stroke-dasharray', '10 7');
+        }
 
     } else if (drawing.type === 'arrow' && drawing.style === 'dribble') {
 
@@ -3074,7 +4312,40 @@ function renderDrawings() {
 
   });
 
+  // Show the selected curve's draggable control handle.
+  if (
+    state.tool === 'select' &&
+    selectedCurveIndex !== null
+  ) {
 
+    const drawing = state.drawings[selectedCurveIndex];
+
+    if (
+      drawing &&
+      (drawing.style === 'curved-pass' ||
+      drawing.style === 'curved-run')
+    ) {
+
+      const handle = document.createElementNS(
+        svgNamespace,
+        'circle'
+      );
+
+      const handlePoint = getCurveHandlePoint(drawing);
+
+      handle.setAttribute('cx', handlePoint.x);
+      handle.setAttribute('cy', handlePoint.y);
+      handle.setAttribute('r', '7');
+      handle.setAttribute('fill', '#ffffff');
+      handle.setAttribute('stroke', '#4936b5');
+      handle.setAttribute('stroke-width', '3');
+      handle.setAttribute('cursor', 'grab');
+
+      drawingLayer.appendChild(handle);
+
+    }
+
+  }
 
 
   // Define the arrowhead.
@@ -3529,7 +4800,7 @@ function updateToolOptionsPanel(open = true) {
 
   const options = {
 
-    select: ['SELECT OPTIONS', 'Select, update, and reposition players and the ball.'],
+    select: ['SELECT OPTIONS', 'Click players, balls, and other objects to reposition or update them.'],
 
     add: ['ADD OPTIONS', 'Choose what you want to add to the board.'],
 
@@ -3647,6 +4918,7 @@ standardsToggle.addEventListener('change', () => {
   state.standardsMode = standardsToggle.checked;
 
   updateStandardsUI();
+  renderDrawings();
 
   showToast(
     state.standardsMode
@@ -3666,6 +4938,7 @@ document.querySelectorAll('.style-button').forEach(button => {
     state.arrowStyle = button.dataset.style;
 
     updateStandardsUI();
+    renderDrawings();
 
   });
 
@@ -3724,8 +4997,6 @@ document.querySelectorAll('.tool-button').forEach(button => {
 
     }
 
-
-    // Show or hide the Groups panel.
     // Show or hide the Groups panel.
     const groupPanel = document.getElementById('groupPanel');
 
@@ -3743,7 +5014,6 @@ document.querySelectorAll('.tool-button').forEach(button => {
       zonePanel.hidden = state.tool !== 'zones';
 
     }
-
 
     // Highlight the active tool.
     document.querySelectorAll('.tool-button').forEach(toolButton => {
@@ -3880,9 +5150,7 @@ function applyFormation(team, formation) {
 
 }
 
-
 // Reset field.
-
 document.getElementById('resetFieldBtn').addEventListener(
   'click',
   () => {
@@ -4151,7 +5419,6 @@ function restoreBoardState(savedState) {
   render();
 
 }
-
 
 function undo() {
 
