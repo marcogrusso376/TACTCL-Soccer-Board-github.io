@@ -58,7 +58,7 @@
       <button class="btn btn-quiet" id="exportBtn">Export</button>
 
       <button class="btn btn-quiet" id="importBtn">Import</button>
-      <button class="btn btn-quiet" id="saveAsBtn">Save a Copy</button>
+      <button class="btn btn-quiet" id="saveAsBtn">Save As</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
       <button class="btn btn-primary" id="saveBtn">Save</button>
 
@@ -391,7 +391,8 @@
           <div id="groupsList"></div>
 
         </div>
-                <!-- ZONE SETTINGS -->
+
+        <!-- ZONE SETTINGS -->
         <div class="group-panel" id="zonePanel" hidden>
 
           <h3>TACTICAL ZONES</h3>
@@ -428,6 +429,25 @@
           <div id="zonesList" class="groups-list"></div>
 
         </div>
+        <!-- TACTICAL OVERLAY TOGGLES -->
+
+        <label class="switch-row" id="possessionZonesRow" for="possessionZonesToggle">
+          <span>Possession Zones</span>
+
+          <span class="switch">
+            <input type="checkbox" id="possessionZonesToggle">
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+
+        <label class="switch-row" id="channelsRow" for="channelsToggle">
+          <span>Channels</span>
+
+          <span class="switch">
+            <input type="checkbox" id="channelsToggle">
+            <span class="switch-slider"></span>
+          </span>
+        </label>
 
       </section>
 

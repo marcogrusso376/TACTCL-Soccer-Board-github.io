@@ -1364,3 +1364,37 @@ button {
 .pitch-stage.vertical .ball {
   transform: translate(-50%, -50%) rotate(90deg);
 }
+
+/* =========================================================
+   PRESET TACTICAL OVERLAYS
+   ========================================================= */
+
+.zone-overlay-options {
+  margin: 12px 0 15px;
+  padding: 11px;
+  background: #edf1f5;
+  border: 1px solid #dce3eb;
+  border-radius: 7px;
+}
+
+.zone-overlay-options h4 {
+  margin: 0 0 10px;
+  color: #34445a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.zone-overlay-options .switch-row {
+  margin: 9px 0 3px;
+  color: #34445a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.zone-overlay-description {
+  margin: 3px 0 9px !important;
+  color: #778394 !important;
+  font-size: 9px !important;
+  line-height: 1.5;
+}

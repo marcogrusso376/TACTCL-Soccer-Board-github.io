@@ -183,7 +183,7 @@ document.getElementById('curvePlayerMovementToggle')
 
   });
 
-const MAX_ANIMATION_FRAMES = 10;
+const MAX_ANIMATION_FRAMES = 20;
 const FRAME_ANIMATION_DURATION = 1000;
 
 function getAnimationSpeed() {
@@ -292,6 +292,11 @@ let state = {
 
   zones: [],
 
+  zoneOverlays: {
+    possession: false,
+    channels: false
+  },
+
   groupSelection: [],
 
   selectedPlayerIds: [],
@@ -318,6 +323,72 @@ let state = {
   animation: null
 
 };
+
+// =========================================================
+// PRESET TACTICAL OVERLAY TOGGLES
+// =========================================================
+
+const possessionZonesToggle =
+  document.getElementById('possessionZonesToggle');
+
+const channelsToggle =
+  document.getElementById('channelsToggle');
+
+function updateZoneOverlayControls() {
+
+  if (possessionZonesToggle) {
+    possessionZonesToggle.checked =
+      state.zoneOverlays.possession;
+  }
+
+  if (channelsToggle) {
+    channelsToggle.checked =
+      state.zoneOverlays.channels;
+  }
+
+}
+
+// Possession zones toggle.
+if (possessionZonesToggle) {
+
+  possessionZonesToggle.addEventListener('change', () => {
+
+    if (isAnimating) {
+      updateZoneOverlayControls();
+      return;
+    }
+
+    snapshot();
+
+    state.zoneOverlays.possession =
+      possessionZonesToggle.checked;
+
+    renderDrawings();
+
+  });
+
+}
+
+// Channels toggle.
+if (channelsToggle) {
+
+  channelsToggle.addEventListener('change', () => {
+
+    if (isAnimating) {
+      updateZoneOverlayControls();
+      return;
+    }
+
+    snapshot();
+
+    state.zoneOverlays.channels =
+      channelsToggle.checked;
+
+    renderDrawings();
+
+  });
+
+}
 
 let undoStack = [];
 
@@ -1568,6 +1639,8 @@ function captureBoardState() {
     groups: state.groups,
 
     zones: deepCopy(state.zones),
+
+    zoneOverlays: deepCopy(state.zoneOverlays),
 
     animation: state.animation
 
@@ -4324,7 +4397,156 @@ function renderDrawings() {
 
   const svgNamespace = 'http://www.w3.org/2000/svg';
 
-    // Draw saved tactical zones.
+    // =====================================================
+  // PRESET TACTICAL OVERLAYS
+  // =====================================================
+
+  // Draw a preset overlay rectangle with a centered label.
+  function drawOverlay(x, y, width, height, color, label) {
+
+    const rectangle = document.createElementNS(
+      svgNamespace,
+      'rect'
+    );
+
+    rectangle.setAttribute('x', x);
+    rectangle.setAttribute('y', y);
+    rectangle.setAttribute('width', width);
+    rectangle.setAttribute('height', height);
+
+    rectangle.setAttribute('fill', color);
+    rectangle.setAttribute('fill-opacity', '0.20');
+
+    rectangle.setAttribute('stroke', color);
+    rectangle.setAttribute('stroke-width', '2');
+
+    rectangle.setAttribute('pointer-events', 'none');
+
+    drawingLayer.appendChild(rectangle);
+
+    // Add the zone name.
+    const text = document.createElementNS(
+      svgNamespace,
+      'text'
+    );
+
+    text.setAttribute('x', x + width / 2);
+    text.setAttribute('y', y + height / 2);
+
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'middle');
+
+    text.setAttribute('fill', '#ffffff');
+    text.setAttribute('font-size', '16');
+    text.setAttribute('font-weight', '700');
+
+    text.setAttribute('stroke', '#173b2b');
+    text.setAttribute('stroke-width', '0.8');
+    text.setAttribute('paint-order', 'stroke');
+
+    text.setAttribute('pointer-events', 'none');
+
+    text.textContent = label;
+
+    drawingLayer.appendChild(text);
+
+  }
+
+
+  // =====================================================
+  // 1. POSSESSION ZONES
+  // Three equal thirds of the playing field.
+  // =====================================================
+
+  if (state.zoneOverlays.possession) {
+
+    const possessionZones = [
+
+      {
+        label: '',
+        color: '#2878d0'
+      },
+
+      {
+        label: '',
+        color: '#e4b84c'
+      },
+
+      {
+        label: '',
+        color: '#e05b4b'
+      }
+
+    ];
+
+    possessionZones.forEach((zone, index) => {
+
+      drawOverlay(
+        50 + index * 300,
+        19,
+        300,
+        602,
+        zone.color,
+        zone.label
+      );
+
+    });
+
+  }
+
+
+  // =====================================================
+  // 2. FIVE CHANNELS
+  // Five equal vertical lanes across the playing field.
+  // =====================================================
+
+  if (state.zoneOverlays.channels) {
+
+    const channels = [
+
+      {
+        label: '',
+        color: '#2878d0'
+      },
+
+      {
+        label: '',
+        color: '#e4b84c'
+      },
+
+      {
+        label: '',
+        color: '#2878d0'
+      },
+
+      {
+        label: '',
+        color: '#e4b84c'
+      },
+
+      {
+        label: '',
+        color: '#2878d0'
+      }
+
+    ];
+
+    channels.forEach((channel, index) => {
+
+      drawOverlay(
+        50,
+        19 + index * 120.4,
+        900,
+        120.4,
+        channel.color,
+        channel.label
+      );
+
+    });
+
+  }
+
+  // Draw saved tactical zones.
   [...state.zones, ...(pendingZone ? [pendingZone] : [])].forEach(zone => {
 
     const rectangle = document.createElementNS(
@@ -4992,7 +5214,9 @@ let toolOptionsOpen = false;
 [
   standardsPanel,
   document.getElementById('groupPanel'),
-  document.getElementById('zonePanel')
+  document.getElementById('zonePanel'),
+  document.getElementById('possessionZonesRow'),
+  document.getElementById('channelsRow')
 ].forEach(panel => {
 
   if (panel) {
@@ -5000,6 +5224,18 @@ let toolOptionsOpen = false;
   }
 
 });
+
+// Keep the overlay toggles hidden until the Zones tool is selected.
+const possessionZonesRow = document.getElementById('possessionZonesRow');
+const channelsRow = document.getElementById('channelsRow');
+
+if (possessionZonesRow) {
+  possessionZonesRow.hidden = state.tool !== 'zones';
+}
+
+if (channelsRow) {
+  channelsRow.hidden = state.tool !== 'zones';
+}
 
 
 // Update the panel based on the selected tool.
@@ -5254,6 +5490,18 @@ document.querySelectorAll('.tool-button').forEach(button => {
     if (zonePanel) {
 
       zonePanel.hidden = state.tool !== 'zones';
+
+      // Show or hide the tactical overlay toggles.
+      const possessionZonesRow = document.getElementById('possessionZonesRow');
+      const channelsRow = document.getElementById('channelsRow');
+
+      if (possessionZonesRow) {
+        possessionZonesRow.hidden = state.tool !== 'zones';
+      }
+
+      if (channelsRow) {
+        channelsRow.hidden = state.tool !== 'zones';
+      }
 
     }
 
@@ -5667,6 +5915,13 @@ function restoreBoardState(savedState) {
 
   state.zones = deepCopy(previous.zones || []);
 
+  state.zoneOverlays = {
+    possession: !!previous.zoneOverlays?.possession,
+    channels: !!previous.zoneOverlays?.channels
+  };
+
+  updateZoneOverlayControls();
+
   state.animation = previous.animation || null;
 
   state.fieldOrientation = previous.fieldOrientation || 'horizontal';
@@ -5882,6 +6137,7 @@ function buildSavePayload() {
     drawings: state.drawings,
     groups: state.groups,
     zones: state.zones,
+    zoneOverlays: state.zoneOverlays,
     animation: state.animation,
     boardName: state.boardName,
     homeFormation: document.getElementById('formationSelect').value,
