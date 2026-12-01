@@ -103,8 +103,28 @@ function fixVerticalClipping(clonedDocument) {
   if (pitchEl) pitchEl.style.overflow = 'visible';
 }
 
+// html2canvas copies the LIVE page's computed pixel size onto the cloned
+// drawing-layer SVG, but lays the clone out at the full window width.
+// When the live page has a scrollbar (common in a half-width window) the
+// clone is wider, so the zones/channels/arrows came out a few % too small
+// and stopped short of the right and bottom edges. Make the SVG follow
+// the clone's own layout again.
+function fixDrawingLayerSize(clonedDocument) {
+  const layer = clonedDocument.getElementById('drawingLayer');
+  const pitch = clonedDocument.getElementById('pitch');
+
+  if (!layer || !pitch) return;
+
+  layer.style.position = 'absolute';
+  layer.style.left = '0';
+  layer.style.top = '0';
+  layer.style.width = `${pitch.clientWidth}px`;
+  layer.style.height = `${pitch.clientHeight}px`;
+}
+
 // One function for every export-only fix.
 function prepareCloneForExport(clonedDocument) {
+  fixDrawingLayerSize(clonedDocument);
   fixGrassStripes(clonedDocument);
   fixPenaltyArcs(clonedDocument);
   fixVerticalClipping(clonedDocument);
@@ -259,6 +279,38 @@ const formations = {
     [24,12],[22,30],[20,50],[22,70],[24,88],
     [32,32],[32,50],[32,68],
     [45,38],[45,62]
+  ],
+
+    '4-2-2-2': [
+    [8,50],
+    [20,18],[20,39],[20,61],[20,82],
+    [30,38],[30,62],
+    [39,30],[39,70],
+    [45,42],[45,58]
+  ],
+
+  '4-1-4-1': [
+    [8,50],
+    [20,18],[20,39],[20,61],[20,82],
+    [29,50],
+    [36,15],[36,38],[36,62],[36,85],
+    [45,50]
+  ],
+
+  '3-4-2-1': [
+    [8,50],
+    [20,25],[20,50],[20,75],
+    [32,12],[32,38],[32,62],[32,88],
+    [40,38],[40,62],
+    [46,50]
+  ],
+
+  '4-4-1-1': [
+    [8,50],
+    [20,18],[20,39],[20,61],[20,82],
+    [32,15],[32,38],[32,62],[32,85],
+    [41,50],
+    [47,50]
   ]
 
 };
@@ -300,6 +352,8 @@ let state = {
   groupSelection: [],
 
   selectedPlayerIds: [],
+
+  selectedBallIds: [],
 
   selectedId: null,
 
@@ -1733,7 +1787,33 @@ const formationPositionIndexes = {
     GK: 0, LB: 1, LCB: 2, RCB: 3,
     RB: 4, LW: 5, LCM: 6, CM: 7,
     RW: 8, ST: 9, RCM: 10
-  }
+  },
+
+    '4-2-2-2': {
+    GK: 0, LB: 1, LCB: 2, RCB: 3, RB: 4,
+    LCM: 5, RCM: 8,
+    LW: 7, RW: 10,
+    ST: 9, CM: 6
+  },
+
+  '4-1-4-1': {
+    GK: 0, LB: 1, LCB: 2, RCB: 3, RB: 4,
+    CM: 5,
+    LW: 6, LCM: 7, RCM: 8, RW: 9,
+    ST: 10
+  },
+
+  '3-4-2-1': {
+    GK: 0, LCB: 1, CM: 2, RCB: 3,
+    LB: 4, LCM: 5, RCM: 6, RB: 7,
+    LW: 8, RW: 9, ST: 10
+  },
+
+  '4-4-1-1': {
+    GK: 0, LB: 1, LCB: 2, RCB: 3, RB: 4,
+    LW: 5, LCM: 6, RCM: 9, RW: 8,
+    CM: 7, ST: 10
+  },
 
 };
 
@@ -1842,7 +1922,12 @@ function render() {
 
     const ballEl = document.createElement('div');
 
-    ballEl.className = 'ball';
+    ballEl.className = `ball ${
+      state.selectedBallId === ball.id ||
+      state.selectedBallIds.includes(ball.id)
+        ? 'selected'
+        : ''
+    }`;
 
     ballEl.dataset.id = ball.id;
 
@@ -1850,7 +1935,16 @@ function render() {
 
     ballEl.style.top = `${ball.y}%`;
 
-    ballEl.textContent = '⚽';
+    // Display the downloaded soccer ball SVG.
+    const ballImage = document.createElement('img');
+
+    ballImage.src = 'images/soccer_ball.svg';
+
+    ballImage.alt = '';
+
+    ballImage.draggable = false;
+
+    ballEl.appendChild(ballImage);
 
     ballEl.addEventListener('pointerdown', onBallPointerDown);
 
@@ -2072,23 +2166,35 @@ function onPlayerPointerDown(event) {
     if (
       state.tool === 'select' &&
       state.selectedPlayerIds.includes(id) &&
-      state.selectedPlayerIds.length > 1
+      (
+        state.selectedPlayerIds.length +
+        state.selectedBallIds.length
+      ) > 1
     ) {
 
       state.selectedId = id;
-      state.selectedBallId = null;
       state.activeTeam = player.team;
 
       drag = {
         type: 'players',
         ids: [...state.selectedPlayerIds],
+
         startPoint: coordsFromEvent(event),
+
         startPositions: state.players
           .filter(p => state.selectedPlayerIds.includes(p.id))
           .map(p => ({
             id: p.id,
             x: p.x,
             y: p.y
+          })),
+
+        startBallPositions: state.balls
+          .filter(b => state.selectedBallIds.includes(b.id))
+          .map(b => ({
+            id: b.id,
+            x: b.x,
+            y: b.y
           }))
       };
 
@@ -2105,6 +2211,7 @@ function onPlayerPointerDown(event) {
     state.selectedPlayerIds = [id];
 
     state.selectedBallId = null;
+    state.selectedBallIds = [];
 
     state.activeTeam = player.team;
 
@@ -2223,8 +2330,10 @@ function onBallPointerDown(event) {
   }
 
   state.selectedId = null;
+  state.selectedPlayerIds = [];
 
   state.selectedBallId = id;
+  state.selectedBallIds = [id];
 
   updateEditor();
 
@@ -2666,7 +2775,39 @@ pitch.addEventListener('pointermove', event => {
       )
       .map(player => player.id);
 
+    // Find every ball inside the rectangle.
+    state.selectedBallIds = state.balls
+      .filter(ball =>
+        ball.x >= left &&
+        ball.x <= left + width &&
+        ball.y >= top &&
+        ball.y <= top + height
+      )
+      .map(ball => ball.id);
+
+    // Set the primary selected player and ball.
     state.selectedId = state.selectedPlayerIds[0] || null;
+    state.selectedBallId = state.selectedBallIds[0] || null;
+
+    // Update player highlighting.
+    playersLayer.querySelectorAll('.player').forEach(el => {
+
+      el.classList.toggle(
+        'selected',
+        state.selectedPlayerIds.includes(el.dataset.id)
+      );
+
+    });
+
+    // Update ball highlighting.
+    playersLayer.querySelectorAll('.ball').forEach(el => {
+
+      el.classList.toggle(
+        'selected',
+        state.selectedBallIds.includes(el.dataset.id)
+      );
+
+    });
 
     // Update player highlighting without rebuilding the board.
     playersLayer.querySelectorAll('.player').forEach(el => {
@@ -2847,6 +2988,34 @@ if (zoneStart) {
         element.style.left = `${player.x}%`;
         element.style.top = `${player.y}%`;
 
+      }
+
+    });
+
+    // Move all selected balls together with the players.
+    (drag.startBallPositions || []).forEach(start => {
+
+      const ball = state.balls.find(
+        b => b.id === start.id
+      );
+
+      if (!ball) return;
+
+      ball.x = Math.max(
+        0,
+        Math.min(100, start.x + deltaX)
+      );
+
+      ball.y = Math.max(
+        0,
+        Math.min(100, start.y + deltaY)
+      );
+
+      const ballElement = getBallElement(ball.id);
+
+      if (ballElement) {
+        ballElement.style.left = `${ball.x}%`;
+        ballElement.style.top = `${ball.y}%`;
       }
 
     });
@@ -3058,8 +3227,10 @@ window.addEventListener('pointerup', () => {
     if (width < 0.5 && height < 0.5) {
 
       state.selectedPlayerIds = [];
-      state.selectedId = null;
+      state.selectedBallIds = [];
 
+      state.selectedId = null;
+      state.selectedBallId = null;
     }
 
     render();
@@ -3411,7 +3582,10 @@ pitch.addEventListener('pointerdown', event => {
     };
 
     state.selectedPlayerIds = [];
+    state.selectedBallIds = [];
+
     state.selectedId = null;
+    state.selectedBallId = null;
 
     pitch.setPointerCapture(event.pointerId);
 
@@ -4401,6 +4575,16 @@ function renderDrawings() {
   // PRESET TACTICAL OVERLAYS
   // =====================================================
 
+  // Playing-field bounds in SVG units (viewBox 1000 x 640).
+  // Must match .field-markings in style.css:
+  // left/right 5%, top/bottom 8%.
+  const FIELD_BOUNDS = {
+    x: 1000 * 0.05,
+    y: 640 * 0.08,
+    width: 1000 * 0.90,
+    height: 640 * 0.84
+  };
+
   // Draw a preset overlay rectangle with a centered label.
   function drawOverlay(x, y, width, height, color, label) {
 
@@ -4482,10 +4666,10 @@ function renderDrawings() {
     possessionZones.forEach((zone, index) => {
 
       drawOverlay(
-        50 + index * 300,
-        19,
-        300,
-        602,
+        FIELD_BOUNDS.x + index * (FIELD_BOUNDS.width / 3),
+        FIELD_BOUNDS.y,
+        FIELD_BOUNDS.width / 3,
+        FIELD_BOUNDS.height,
         zone.color,
         zone.label
       );
@@ -4534,10 +4718,10 @@ function renderDrawings() {
     channels.forEach((channel, index) => {
 
       drawOverlay(
-        50,
-        19 + index * 120.4,
-        900,
-        120.4,
+        FIELD_BOUNDS.x,
+        FIELD_BOUNDS.y + index * (FIELD_BOUNDS.height / 5),
+        FIELD_BOUNDS.width,
+        FIELD_BOUNDS.height / 5,
         channel.color,
         channel.label
       );
@@ -5199,6 +5383,14 @@ function getSquigglePoints(drawing) {
 const standardsToggle = document.getElementById('standardsToggle');
 const standardsPanel = document.getElementById('standardsPanel');
 
+// SHOW ALL PLAYER NAMES TOGGLE
+const showAllPlayerNamesToggle =
+  document.getElementById('showAllPlayerNamesToggle');
+
+showAllPlayerNamesToggle.addEventListener('change', () => {
+  renderPlayerLabels();
+});
+
 // RIGHT-SIDE TOOL OPTIONS PANEL
 const appShell = document.querySelector('.app-shell');
 const toolOptionsPanel = document.getElementById('toolOptionsPanel');
@@ -5801,53 +5993,104 @@ function renderPlayerLabels() {
     label.remove();
   });
 
-  // Find the currently selected player.
-  const player = state.players.find(
-    p => p.id === state.selectedId
-  );
+  // Determine which players should display their names.
+  const playersToShow = showAllPlayerNamesToggle.checked
+    ? state.players
+    : state.players.filter(
+        player => player.id === state.selectedId
+      );
 
-  if (!player || !player.name) return;
+  // Create a name label for each eligible player.
+  playersToShow.forEach(player => {
 
-  // Find that player's marker.
-  const element = playersLayer.querySelector(
-    `[data-id="${CSS.escape(state.selectedId)}"]`
-  );
+    if (!player.name) return;
 
-  if (!element) return;
+    // Find that player's marker.
+    const element = playersLayer.querySelector(
+      `[data-id="${CSS.escape(player.id)}"]`
+    );
 
-  // Create the name label.
-  const label = document.createElement('span');
+    if (!element) return;
 
-  label.className = 'player-label';
+    // Create the name label.
+    const label = document.createElement('span');
 
-  label.textContent = player.name;
+    label.className = 'player-label';
 
-  element.appendChild(label);
+    label.textContent = player.name;
+
+    element.appendChild(label);
+
+  });
 
 }
 
 
 // Delete the currently selected player.
 
+// Delete all currently selected players and balls.
+
 document.getElementById('deletePlayerBtn').addEventListener(
   'click',
   () => {
 
-    if (isAnimating || !state.selectedId) return;
+    if (isAnimating) return;
 
+    // Collect all selected player IDs.
+    const playerIds = new Set([
+      ...state.selectedPlayerIds,
+      ...(state.selectedId ? [state.selectedId] : [])
+    ]);
+
+    // Collect all selected ball IDs.
+    const ballIds = new Set([
+      ...state.selectedBallIds,
+      ...(state.selectedBallId ? [state.selectedBallId] : [])
+    ]);
+
+    // Nothing selected.
+    if (playerIds.size === 0 && ballIds.size === 0) return;
+
+    // One undo action for the entire deletion.
     snapshot();
 
-    removePlayerFromGroups(state.selectedId);
+    // Remove every selected player from groups and animation frames.
+    playerIds.forEach(id => {
 
-    removePlayerFromAnimationFrames(state.selectedId);
+      removePlayerFromGroups(id);
 
+      removePlayerFromAnimationFrames(id);
+
+    });
+
+    // Remove all selected players.
     state.players = state.players.filter(
-      player => player.id !== state.selectedId
+      player => !playerIds.has(player.id)
     );
 
-    state.selectedId = null;
+    // Remove all selected balls from animation frames.
+    ballIds.forEach(id => {
 
+      removeBallFromAnimationFrames(id);
+
+    });
+
+    // Remove all selected balls.
+    state.balls = state.balls.filter(
+      ball => !ballIds.has(ball.id)
+    );
+
+    // Clear all selections.
+    state.selectedPlayerIds = [];
+    state.selectedBallIds = [];
+
+    state.selectedId = null;
+    state.selectedBallId = null;
+
+    // Refresh the board.
     render();
+
+    showToast('Selected objects deleted');
 
   }
 );

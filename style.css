@@ -108,7 +108,7 @@ button {
   align-items: center;
   gap: 9px;
   color: #dce4ed;
-  font-size: 13px;
+  font-size: 18px;
 }
 
 .status-dot {
@@ -497,12 +497,16 @@ button {
 
 /* Outer container: includes the pitch AND space for both goals */
 .pitch-stage {
+  container-type: inline-size;
   width: min(100%, 1100px);
-  aspect-ratio: 1060 / 640;
+  /* Keep the field's shape fixed: height follows the stage's own width,
+     not the viewport, so the pitch never gets squashed horizontally. */
+  aspect-ratio: 1100 / 660;
+  height: auto;
   position: relative;
   margin: 0 auto;
+  flex-shrink: 0;
 }
-
 /* The whole green board: grass margin + field + goals */
 .pitch {
   position: absolute;
@@ -521,8 +525,8 @@ button {
   position: absolute;
   left: 5%;
   right: 5%;
-  top: 3%;
-  bottom: 3%;
+  top: 8%;
+  bottom: 8%;
   border: 2px solid #ffffffb8;   /* touchlines + goal lines */
   overflow: hidden;              /* keeps corner arcs clipped */
   z-index: 1;
@@ -735,8 +739,8 @@ button {
 
 .player {
   position: absolute;
-  width: 34px;
-  height: 34px;
+  width: 3.5cqw;
+  height: 3.5cqw;
   border-radius: 50%;
   transform: translate(-50%, -50%);
   display: flex;
@@ -747,7 +751,7 @@ button {
   box-shadow: 0 2px 6px #10203055;
   cursor: grab;
   color: #ffffff;
-  font-size: 18px;
+  font-size: 1.8cqw;
   font-weight: 800;
   line-height: 1;
   touch-action: none;
@@ -781,12 +785,12 @@ button {
 /* Player name underneath their marker. */
 .player .player-label {
   position: absolute;
-  top: 36px;
+  top: 105%;
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
   color: white;
-  font-size: 9px;
+  font-size: 1.2cqw;
   font-weight: 700;
   text-shadow: 0 1px 3px #102030;
   pointer-events: none;
@@ -795,19 +799,31 @@ button {
 /* Soccer ball marker. */
 .ball {
   position: absolute;
-  width: 20px;
-  height: 20px;
+  width: 2cqw;
+  height: 2cqw;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: #fff;
-  border: 1px solid #263449;
-  box-shadow: 0 2px 5px #10203066;
   z-index: 10;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
   cursor: grab;
   touch-action: none;
+  display: grid;
+  place-items: center;
+}
+
+.ball.selected {
+  outline: 2px solid #ffffff;
+  outline-offset: 2.5cpw;
+  border-radius: 50%;
+}
+
+/* Downloaded soccer ball SVG. */
+.ball img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
 }
 
 /* Text and legend below the pitch. */
@@ -977,17 +993,6 @@ button {
 
   .pitch {
     border-width: 3px;
-  }
-
-  .player {
-    width: 26px;
-    height: 26px;
-    font-size: 8px;
-  }
-
-  .player .player-label {
-    top: 28px;
-    font-size: 7px;
   }
 
   .workspace-footer {
@@ -1355,13 +1360,18 @@ button {
   transform-origin: center center;
 }
 
-/* Keep player markers and their labels upright. */
+/* Vertical field: larger, readable player markers. */
 .pitch-stage.vertical .player {
+  width: 9cqw;
+  height: 9cqw;
+  font-size: 5.5cqw;
   transform: translate(-50%, -50%) rotate(90deg);
 }
 
-/* Keep the ball upright too. */
+/* Vertical field: larger soccer ball. */
 .pitch-stage.vertical .ball {
+  width: 5cqw;
+  height: 5cqw;
   transform: translate(-50%, -50%) rotate(90deg);
 }
 
@@ -1397,4 +1407,10 @@ button {
   color: #778394 !important;
   font-size: 9px !important;
   line-height: 1.5;
+}
+
+/* Hide possession zones and channels outside the Zones tab */
+#possessionZonesRow[hidden],
+#channelsRow[hidden] {
+  display: none !important;
 }
