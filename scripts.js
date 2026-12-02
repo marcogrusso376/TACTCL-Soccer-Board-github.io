@@ -233,6 +233,92 @@ function applyFieldOrientation() {
 }
 
 /* =========================================================
+   FIELD SIZE
+   ========================================================= */
+
+function applyFieldSize() {
+
+  pitchStage.classList.remove('field-9v9', 'field-7v7');
+
+  if (state.fieldSize === '9v9') {
+    pitchStage.classList.add('field-9v9');
+  } else if (state.fieldSize === '7v7') {
+    pitchStage.classList.add('field-7v7');
+  }
+
+  const fieldSizeSelect = document.getElementById('fieldSizeSelect');
+  if (fieldSizeSelect) {
+    fieldSizeSelect.value = state.fieldSize || '11v11';
+  }
+
+  updateFormationOptions();
+
+}
+
+
+function updateFormationOptions() {
+
+  const optionsBySize = {
+    '11v11': [
+      '4-3-3',
+      '4-4-2',
+      '4-2-3-1',
+      '4-4-1-1',
+      '4-1-4-1',
+      '4-2-2-2',
+      '3-5-2',
+      '3-4-3',
+      '3-4-2-1',
+      '5-3-2'
+    ],
+
+    '9v9': [
+      '3-3-2',
+      '3-2-3',
+      '4-3-1',
+      '4-2-2',
+      '2-4-2',
+      '2-3-3'
+    ],
+
+    '7v7': [
+      '2-3-1',
+      '3-2-1',
+      '3-1-2',
+      '2-1-3',
+      '2-2-2',
+      '1-3-2'
+    ]
+  };
+
+  const defaultFormation = {
+    '11v11': '4-3-3',
+    '9v9': '3-3-2',
+    '7v7': '2-3-1'
+  };
+
+  const options = optionsBySize[state.fieldSize];
+
+  const homeSelect = document.getElementById('formationSelect');
+  const awaySelect = document.getElementById('awayFormationSelect');
+
+  [homeSelect, awaySelect].forEach(select => {
+
+    const previousValue = select.value;
+
+    select.innerHTML = options.map(formation =>
+      `<option value="${formation}">${formation}</option>`
+    ).join('');
+
+    select.value = options.includes(previousValue)
+      ? previousValue
+      : defaultFormation[state.fieldSize];
+
+  });
+
+}
+
+/* =========================================================
    2. FORMATION COORDINATES
    ========================================================= */
 
@@ -311,7 +397,97 @@ const formations = {
     [32,15],[32,38],[32,62],[32,85],
     [41,50],
     [47,50]
+  ],
+
+
+  // ==================== 9v9 FORMATIONS ====================
+
+  '3-3-2': [
+    [8,50],
+    [22,25],[20,50],[22,75],
+    [34,20],[34,50],[34,80],
+    [45,38],[45,62]
+  ],
+
+  '3-2-3': [
+    [8,50],
+    [22,25],[20,50],[22,75],
+    [34,38],[34,62],
+    [45,20],[46,50],[45,80]
+  ],
+
+  '4-3-1': [
+    [8,50],
+    [20,18],[20,39],[20,61],[20,82],
+    [34,25],[34,50],[34,75],
+    [46,50]
+  ],
+
+  '4-2-2': [
+    [8,50],
+    [20,18],[20,39],[20,61],[20,82],
+    [34,38],[34,62],
+    [45,38],[45,62]
+  ],
+
+  '2-4-2': [
+    [8,50],
+    [22,35],[22,65],
+    [34,15],[34,38],[34,62],[34,85],
+    [45,38],[45,62]
+  ],
+
+  '2-3-3': [
+    [8,50],
+    [22,35],[22,65],
+    [34,25],[34,50],[34,75],
+    [45,18],[46,50],[45,82]
+  ],
+
+  // ==================== 7v7 FORMATIONS ====================
+
+  '2-3-1': [
+    [8,50],
+    [22,35],[22,65],
+    [35,18],[35,50],[35,82],
+    [47,50]
+  ],
+
+  '3-2-1': [
+    [8,50],
+    [22,25],[20,50],[22,75],
+    [35,35],[35,65],
+    [47,50]
+  ],
+
+  '3-1-2': [
+    [8,50],
+    [22,25],[20,50],[22,75],
+    [35,50],
+    [45,35],[45,65]
+  ],
+
+  '2-1-3': [
+    [8,50],
+    [22,35],[22,65],
+    [35,50],
+    [45,20],[46,50],[45,80]
+  ],
+
+  '2-2-2': [
+    [8,50],
+    [22,35],[22,65],
+    [35,35],[35,65],
+    [45,35],[45,65]
+  ],
+
+  '1-3-2': [
+    [8,50],
+    [22,50],
+    [35,20],[35,50],[35,80],
+    [45,35],[45,65]
   ]
+
 
 };
 
@@ -366,6 +542,8 @@ let state = {
   flipped: false,
 
   fieldOrientation: 'horizontal',
+
+  fieldSize: '11v11',
 
   standardsMode: false,
   
@@ -574,6 +752,57 @@ fieldOrientationToggle.addEventListener('change', event => {
   applyFieldOrientation();
 
 });
+
+
+
+document.getElementById('fieldSizeSelect').addEventListener('change', event => {
+
+  // Prevent changing field size while an animation is playing.
+  if (isAnimating) {
+    event.target.value = state.fieldSize;
+    showToast('Wait for the animation to finish');
+    return;
+  }
+
+  const newFieldSize = event.target.value;
+
+  // No action if the selected size has not changed.
+  if (newFieldSize === state.fieldSize) return;
+
+  // Warn the user before resetting the teams.
+  const confirmed = window.confirm(
+    `Switching to ${newFieldSize} will reset:\n\n` +
+    '• Player names\n' +
+    '• Shirt numbers\n' +
+    '• Animation frames\n' +
+    '• Player groups\n\n' +
+    'Both teams will be recreated using the default formations.\n\n' +
+    'Do you want to continue?'
+  );
+
+  // Cancel the change if the user declines.
+  if (!confirmed) {
+    event.target.value = state.fieldSize;
+    return;
+  }
+
+  // Save the previous board so the change can be undone.
+  snapshot();
+
+  state.fieldSize = ['11v11', '9v9', '7v7'].includes(newFieldSize)
+    ? newFieldSize
+    : '11v11';
+
+  // Update the field and formation options.
+  applyFieldSize();
+
+  // Recreate both teams.
+  resizeTeamsForFieldSize();
+
+  showToast(`${state.fieldSize} field loaded`);
+
+});
+
 
 function applyGoalkeeperColors() {
   const homeColor = state.goalkeeperColors.home;
@@ -1686,6 +1915,8 @@ function captureBoardState() {
 
     fieldOrientation: state.fieldOrientation,
 
+    fieldSize: state.fieldSize,
+
     balls: state.balls,
 
     drawings: state.drawings,
@@ -1821,9 +2052,18 @@ const formationPositionIndexes = {
    7. CREATE TEAMS
    ========================================================= */
 
+
 function makeTeam(team, formation = '4-3-3') {
 
   const coords = formations[formation];
+
+  const numbersBySize = {
+    '11v11': defaultPlayerNumbers,
+    '9v9': [1, 2, 3, 4, 5, 6, 7, 9, 8],
+    '7v7': [1, 2, 3, 4, 5, 6, 7]
+  };
+
+  const numbers = numbersBySize[state.fieldSize];
 
   return coords.map(([x, y], i) => ({
 
@@ -1831,7 +2071,7 @@ function makeTeam(team, formation = '4-3-3') {
 
     team: team,
 
-    number: defaultPlayerNumbers[i] ?? i + 1,
+    number: numbers[i] ?? i + 1,
 
     position: defaultPlayerPositions[i],
 
@@ -1846,6 +2086,39 @@ function makeTeam(team, formation = '4-3-3') {
   }));
 
 }
+
+function resizeTeamsForFieldSize() {
+
+  // Create completely fresh teams using the selected formations.
+  state.players = [
+
+    ...makeTeam(
+      'home',
+      document.getElementById('formationSelect').value
+    ),
+
+    ...makeTeam(
+      'away',
+      document.getElementById('awayFormationSelect').value
+    )
+
+  ];
+
+  // Remove animation frames from the previous field size.
+  state.animation = null;
+
+  // Clear groups that may contain old player IDs.
+  state.groups = [];
+  state.groupSelection = [];
+
+  // Clear player selections.
+  state.selectedId = null;
+  state.selectedPlayerIds = [];
+
+  render();
+
+}
+
 
 
 /* =========================================================
@@ -5830,8 +6103,10 @@ function applyFormation(team, formation) {
       player.position = defaultPlayerPositions[i];
     }
 
-    const positionIndex = positionIndexes
-      ? positionIndexes[player.position] ?? i
+    const positionIndex = state.fieldSize === '11v11'
+      ? (positionIndexes
+          ? positionIndexes[player.position] ?? i
+          : i)
       : i;
 
     const positionCoords = coords[positionIndex];
@@ -6169,7 +6444,12 @@ function restoreBoardState(savedState) {
 
   state.fieldOrientation = previous.fieldOrientation || 'horizontal';
 
+  state.fieldSize = ['11v11', '9v9', '7v7'].includes(previous.fieldSize)
+    ? previous.fieldSize
+    : '11v11';
+
   applyFieldOrientation();
+  applyFieldSize();
 
   state.groupSelection = [];
 
@@ -6376,6 +6656,7 @@ function buildSavePayload() {
     players: state.players,
     teamColors: state.teamColors,
     fieldOrientation: state.fieldOrientation,
+    fieldSize: state.fieldSize,
     balls: state.balls,
     drawings: state.drawings,
     groups: state.groups,
@@ -6627,7 +6908,12 @@ function applySavedData(saved) {
       ? 'vertical'
       : 'horizontal';
 
+  state.fieldSize = ['11v11', '9v9', '7v7'].includes(saved.fieldSize)
+    ? saved.fieldSize
+    : '11v11';
+
   applyFieldOrientation();
+  applyFieldSize();
 
   state.balls = normalizeBalls(saved);
 
@@ -7115,6 +7401,8 @@ document.getElementById('exportBtn').addEventListener(
    ========================================================= */
 
 initialize();
+
+applyFieldSize();
 
 loadSaved();
 

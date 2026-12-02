@@ -457,7 +457,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0 auto 20px;
+  margin: 0 auto 14px;
   width: min(100%, 1100px);
 }
 
@@ -499,9 +499,7 @@ button {
 .pitch-stage {
   container-type: inline-size;
   width: min(100%, 1100px);
-  /* Keep the field's shape fixed: height follows the stage's own width,
-     not the viewport, so the pitch never gets squashed horizontally. */
-  aspect-ratio: 1100 / 660;
+  aspect-ratio: 1100 / 760;
   height: auto;
   position: relative;
   margin: 0 auto;
@@ -579,6 +577,7 @@ button {
 .center-circle,
 .penalty-area,
 .six-area,
+.goal-area,
 .goal,
 .center-spot,
 .penalty-spot,
@@ -604,6 +603,7 @@ button {
 /* Center circle. */
 .center-circle {
   width: 19%;
+  height: auto;
   aspect-ratio: 1;
   border: 1.5px solid #ffffffb8;
   border-radius: 50%;
@@ -1413,4 +1413,295 @@ button {
 #possessionZonesRow[hidden],
 #channelsRow[hidden] {
   display: none !important;
+}
+/* =========================================================
+   SMALL-SIDED FIELD MARKING PRESETS
+   The board keeps the same overall canvas so existing player,
+   drawing, animation, and export coordinates remain unchanged.
+   ========================================================= */
+
+
+
+/* =========================================================
+   9v9 FIELD — VISUAL MATCH TO U.S. SOCCER GUIDE
+   ========================================================= */
+
+/* Center circle */
+.pitch-stage.field-9v9 .center-circle {
+  width: 16.5%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* Main penalty areas */
+.pitch-stage.field-9v9 .penalty-area {
+  width: 14%;
+  height: 48%;
+  top: 26%;
+}
+
+/* Hide the standard six-yard boxes */
+.pitch-stage.field-9v9 .six-area {
+  display: none;
+}
+
+/* Smaller goal areas shown in the 9v9 guide */
+.pitch-stage.field-9v9 .goal-area {
+  display: block;
+  width: 5%;
+  height: 32%;
+  top: 34%;
+  border: 1.5px solid #ffffffb8;
+}
+
+.pitch-stage.field-9v9 .left-goal-area {
+  left: 0;
+  border-left: 0;
+}
+
+.pitch-stage.field-9v9 .right-goal-area {
+  right: 0;
+  border-right: 0;
+}
+
+
+/* 9v9 penalty spots */
+.pitch-stage.field-9v9 .penalty-spot {
+  left: 9.5%;
+}
+
+.pitch-stage.field-9v9 .right-spot {
+  left: auto;
+  right: 9.5%;
+}
+
+/* 9v9 penalty arcs */
+.pitch-stage.field-9v9 .penalty-arc {
+  width: 18%;
+  height: 30%;
+  top: 35%;
+}
+
+.pitch-stage.field-9v9 .left-arc {
+  left: 0%;
+  clip-path: inset(0 0 0 78%);
+}
+
+.pitch-stage.field-9v9 .right-arc {
+  right: 0%;
+  clip-path: inset(0 78% 0 0);
+}
+
+
+
+/*
+   7v7 dimensions use a representative 60 x 40 yard field
+   (the midpoint of the U.S. Youth Soccer ranges in the supplied guide).
+   All measurements below are percentages of the marked field rectangle:
+   - Penalty area: 12 yards deep x 24 yards wide
+   - Goal area: 4 yards deep x 8 yards wide
+   - Penalty spot: 10 yards from the goal line
+   - Center circle: 8-yard radius
+   - Build-out lines: halfway between penalty-area edge and halfway line
+*/
+.pitch-stage.field-7v7 .center-circle {
+  width: 25%;
+  height: 40%;
+  aspect-ratio: auto;
+}
+
+.pitch-stage.field-7v7 .penalty-area {
+  width: 20%;
+  height: 60%;
+  top: 20%;
+}
+
+/* 7v7 uses a smaller goal area instead of a separate six-yard box. */
+.pitch-stage.field-7v7 .six-area,
+.pitch-stage.field-7v7 .penalty-arc {
+  display: none;
+}
+
+.pitch-stage.field-7v7 .goal-area {
+  display: block;
+  width: 6.6667%;
+  height: 20%;
+  top: 40%;
+  border: 1.5px solid #ffffffb8;
+}
+
+.pitch-stage.field-7v7 .left-goal-area {
+  left: 0;
+  border-left: 0;
+}
+
+.pitch-stage.field-7v7 .right-goal-area {
+  right: 0;
+  border-right: 0;
+}
+
+.pitch-stage.field-7v7 .penalty-spot {
+  left: 16.6667%;
+}
+
+.pitch-stage.field-7v7 .right-spot {
+  left: auto;
+  right: 16.6667%;
+}
+
+/* Build-out lines sit 35 yards from each goal line on a 60-yard field. */
+.pitch-stage.field-7v7 .build-out-line {
+  width: 1px;
+  height: 100%;
+  top: 0;
+  display: none;
+}
+
+.pitch-stage.field-7v7 .left-build-out {
+  left: 35%;
+}
+
+.pitch-stage.field-7v7 .right-build-out {
+  left: 65%;
+}
+
+/* Maximum recommended 7v7 goal width: 18.5 feet. */
+.pitch-stage.field-7v7 .goal-mouth {
+  height: 12.94%;
+  top: 43.53%;
+}
+
+
+/* 7v7-only markings are hidden on the other field sizes. */
+.goal-area,
+.build-out-line {
+  display: none;
+}
+
+/* Game format selector in workspace toolbar. */
+.field-size-setting {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  
+}
+
+.field-size-setting .field-label {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #253247;
+}
+
+.field-size-select {
+  width: auto;
+  min-width: 110px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #d7dee8;
+  border-radius: 7px;
+  background: #fff;
+  color: #253247;
+  font: inherit;
+  cursor: pointer;
+}
+
+
+/* =========================================================
+   11v11 FIELD — STANDARD FULL-SIZE DIMENSIONS
+   Based on a 110 x 70 yard field
+   ========================================================= */
+
+/* Correct the overall field proportions */
+.pitch-stage:not(.field-9v9):not(.field-7v7) .field-markings {
+  left: 5%;
+  right: 5%;
+  top: 8%;
+  bottom: 8%;
+}
+/* Center circle — 10-yard radius */
+.pitch-stage:not(.field-9v9):not(.field-7v7) .center-circle {
+  width: 18.18%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* Penalty areas — 18 yards deep, 44 yards wide */
+.pitch-stage:not(.field-9v9):not(.field-7v7) .penalty-area {
+  width: 16.36%;
+  height: 62.86%;
+  top: 18.57%;
+}
+
+/* Six-yard boxes — 6 yards deep, 20 yards wide */
+.pitch-stage:not(.field-9v9):not(.field-7v7) .six-area {
+  width: 5.45%;
+  height: 28.57%;
+  top: 35.71%;
+}
+
+/* Penalty spots — 12 yards from the goal line */
+.pitch-stage:not(.field-9v9):not(.field-7v7) .left-spot {
+  left: 10.91%;
+}
+
+.pitch-stage:not(.field-9v9):not(.field-7v7) .right-spot {
+  left: auto;
+  right: 10.91%;
+}
+
+/* Penalty arcs — 10-yard radius */
+.pitch-stage:not(.field-9v9):not(.field-7v7) .penalty-arc {
+  width: 18.18%;
+  height: 28.57%;
+  top: 35.71%;
+}
+
+.pitch-stage:not(.field-9v9):not(.field-7v7) .left-arc {
+  left: 1.82%;
+  clip-path: inset(0 0 0 80%);
+}
+
+.pitch-stage:not(.field-9v9):not(.field-7v7) .right-arc {
+  right: 1.82%;
+  clip-path: inset(0 80% 0 0);
+}
+
+/* Goal opening — 8 yards wide */
+.pitch-stage:not(.field-9v9):not(.field-7v7) .goal-mouth {
+  height: 10.91%;
+  top: 44.545%;
+}
+
+/* Corner arcs — 1-yard radius */
+.pitch-stage:not(.field-9v9):not(.field-7v7) .corner {
+  width: 1.82%;
+  height: 2.86%;
+}
+
+.pitch-stage:not(.field-9v9):not(.field-7v7) .corner-tl {
+  top: -1.43%;
+  left: -0.91%;
+}
+
+.pitch-stage:not(.field-9v9):not(.field-7v7) .corner-tr {
+  top: -1.43%;
+  right: -0.91%;
+}
+
+.pitch-stage:not(.field-9v9):not(.field-7v7) .corner-bl {
+  bottom: -1.43%;
+  left: -0.91%;
+}
+
+.pitch-stage:not(.field-9v9):not(.field-7v7) .corner-br {
+  bottom: -1.43%;
+  right: -0.91%;
+}
+
+/* Hide the instructional hints below the pitch. */
+#boardHint {
+  display: none;
 }
