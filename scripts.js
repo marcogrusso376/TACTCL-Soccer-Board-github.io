@@ -536,6 +536,8 @@ let state = {
     { id: 'ball-1', x: 50, y: 50 }
   ],
 
+  cones: [],
+
   drawings: [],
 
   groups: [],
@@ -937,6 +939,14 @@ function normalizeBalls(data) {
 
 }
 
+// Create a cone object.
+function createCone(x, y) {
+  return {
+    id: `cone-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+    x: x,
+    y: y
+  };
+}
 
 // Capture the current board positions.
 /*
@@ -1943,6 +1953,8 @@ function captureBoardState() {
 
     balls: state.balls,
 
+    cones: deepCopy(state.cones),
+
     drawings: state.drawings,
 
     groups: state.groups,
@@ -2278,6 +2290,33 @@ function render() {
 
   });
 
+  // Create one cone element for every cone in the array.
+  state.cones.forEach(cone => {
+
+    const coneEl = document.createElement('div');
+
+    coneEl.className = 'cone';
+
+    coneEl.dataset.id = cone.id;
+
+    coneEl.style.left = `${cone.x}%`;
+    coneEl.style.top = `${cone.y}%`;
+
+    const coneImage = document.createElement('img');
+
+    coneImage.src = 'images/cone.svg';
+    coneImage.alt = '';
+    coneImage.draggable = false;
+
+    coneEl.appendChild(coneImage);
+
+    // Prevent clicking an existing cone from placing another one.
+    coneEl.addEventListener('pointerdown', onConePointerDown);
+
+    playersLayer.appendChild(coneEl);
+
+  });
+
 
   // Update board drawings and sidebar.
   renderDrawings();
@@ -2416,6 +2455,11 @@ function pitchDistance(a, b) {
 }
 
 
+function isConePositionAvailable(x, y, ignoredConeId = null) {
+  return true;
+}
+
+
 /* =========================================================
    13. PLAYER DRAGGING AND GROUP SELECTION
    ========================================================= */
@@ -2423,6 +2467,9 @@ function pitchDistance(a, b) {
 function onPlayerPointerDown(event) {
 
   if (isAnimating) return;
+
+  // Allow the pitch to place a cone over this player.
+  if (state.tool === 'cone') return;
 
   event.stopPropagation();
 
@@ -2591,7 +2638,7 @@ function onPlayerPointerDown(event) {
     : [];
 
 
-  event.currentTarget.setPointerCapture(event.pointerId);
+  pitch.setPointerCapture(event.pointerId);
 
   playersLayer.querySelectorAll('.player').forEach(el => {
 
@@ -2616,6 +2663,9 @@ function onPlayerPointerDown(event) {
 function onBallPointerDown(event) {
 
   if (isAnimating) return;
+
+  // Allow the pitch to place a cone over this ball.
+  if (state.tool === 'cone') return;
 
   // Add → Ball: let the click fall through to the pitch,
   // so it places another ball (even on top of an existing one).
@@ -2700,9 +2750,54 @@ function onBallPointerDown(event) {
       ? [{ x: ball.x, y: ball.y }]
       : [];
 
-    event.currentTarget.setPointerCapture(event.pointerId);
+    pitch.setPointerCapture(event.pointerId);
 
+}
+
+// Handle clicking, selecting, and dragging a cone.
+function onConePointerDown(event) {
+
+  if (isAnimating) return;
+
+  // Allow the pitch to place players and balls over cones.
+  if (
+    state.tool === 'cone' ||
+    state.tool === 'player' ||
+    state.tool === 'ball'
+  ) return;
+
+  event.stopPropagation();
+
+  const id = event.currentTarget.dataset.id;
+
+  const cone = state.cones.find(c => c.id === id);
+
+  if (!cone) return;
+
+  // Delete the cone with the Eraser.
+  if (state.tool === 'eraser') {
+
+    snapshot();
+
+    state.cones = state.cones.filter(c => c.id !== id);
+
+    render();
+
+    return;
   }
+
+  // Only allow dragging with Select.
+  if (state.tool !== 'select') return;
+
+  snapshot();
+
+  drag = {
+    type: 'cone',
+    id: id
+  };
+
+  pitch.setPointerCapture(event.pointerId);
+}
 
 // Give curved arrows an automatic arch.
 function setCurveControlPoint(drawing) {
@@ -3145,6 +3240,8 @@ pitch.addEventListener('pointermove', event => {
 
     });
 
+    
+
     return;
 
   }
@@ -3457,6 +3554,7 @@ if (zoneStart) {
 
       }
 
+
       ball.x = point.x;
       ball.y = point.y;
 
@@ -3512,6 +3610,38 @@ if (zoneStart) {
 
   }
 
+  // Move one cone.
+  else if (drag && drag.type === 'cone') {
+
+    const cone = state.cones.find(c => c.id === drag.id);
+
+    if (cone) {
+
+      // Only move if the new position is clear.
+      if (isConePositionAvailable(
+        point.x,
+        point.y,
+        cone.id
+      )) {
+
+        cone.x = point.x;
+        cone.y = point.y;
+
+        const coneElement = playersLayer.querySelector(
+          `.cone[data-id="${CSS.escape(cone.id)}"]`
+        );
+
+        if (coneElement) {
+          coneElement.style.left = `${cone.x}%`;
+          coneElement.style.top = `${cone.y}%`;
+        }
+
+      }
+
+    }
+
+  }
+
   // Continue drawing a freehand path.
   if (currentPath) {
 
@@ -3530,6 +3660,7 @@ if (zoneStart) {
   }
 
 });
+
 
 
 window.addEventListener('pointerup', () => {
@@ -3714,6 +3845,24 @@ pitch.addEventListener('pointerdown', event => {
 
   }
 
+  // Add a new cone when the pitch is clicked.
+  if (state.tool === 'cone') {
+
+    if (!isConePositionAvailable(point.x, point.y)) {
+      return;
+    }
+
+    snapshot();
+
+    const newCone = createCone(point.x, point.y);
+
+    state.cones.push(newCone);
+
+    render();
+
+    return;
+
+  }
 
   // Erase the drawing closest to the cursor.
   if (state.tool === 'eraser') {
@@ -5779,8 +5928,36 @@ function updateToolOptionsPanel(open = true) {
     addToolOptions.hidden =
       state.tool !== 'add' &&
       state.tool !== 'player' &&
-      state.tool !== 'ball';
+      state.tool !== 'ball' &&
+      state.tool !== 'cone';
   }
+
+  // Highlight the currently selected Add option.
+  document.querySelectorAll('.add-option-button').forEach(button => {
+    const action = button.dataset.addAction;
+
+    button.classList.toggle(
+      'active',
+      (
+        action === 'home-player' &&
+        state.tool === 'player' &&
+        state.activeTeam === 'home'
+      ) ||
+      (
+        action === 'away-player' &&
+        state.tool === 'player' &&
+        state.activeTeam === 'away'
+      ) ||
+      (
+        action === 'ball' &&
+        state.tool === 'ball'
+      ) ||
+      (
+        action === 'cone' &&
+        state.tool === 'cone'
+      )
+    );
+  });
 
   const eraserToolOptions = document.getElementById('eraserToolOptions');
 
@@ -5803,6 +5980,8 @@ function updateToolOptionsPanel(open = true) {
     player: ['ADD OPTIONS', 'Choose what you want to add to the board.'],
 
     ball: ['ADD OPTIONS', 'Choose what you want to add to the board.'],
+
+    cone: ['ADD OPTIONS', 'Choose what you want to add to the board.'],
 
     arrow: ['ARROW & DRAW OPTIONS', 'Choose to use arrows or free draw.'],
 
@@ -5846,6 +6025,10 @@ document.querySelectorAll('.add-option-button').forEach(button => {
       state.tool = 'ball';
     }
 
+    else if (action === 'cone') {
+      state.tool = 'cone';
+    }
+
     // Keep the Add options panel open.
     updateToolOptionsPanel(true);
 
@@ -5858,7 +6041,7 @@ document.querySelectorAll('.add-option-button').forEach(button => {
         'active',
         (
           toolButton.dataset.tool === 'add' &&
-          ['add', 'player', 'ball'].includes(state.tool)
+          ['add', 'player', 'ball', 'cone'].includes(state.tool)
         ) ||
         (
           toolButton.id === 'lineArrowToolButton' &&
@@ -5874,7 +6057,8 @@ document.querySelectorAll('.add-option-button').forEach(button => {
 
     const hints = {
       player: 'Click anywhere on the pitch to add a player.',
-      ball: 'Click the pitch to add a ball.'
+      ball: 'Click the pitch to add a ball.',
+      cone: 'Click the pitch to add a cone.'
     };
 
     document.getElementById('boardHint').textContent = hints[state.tool];
@@ -6030,7 +6214,7 @@ document.querySelectorAll('.tool-button').forEach(button => {
         'active',
         (
           toolButton.dataset.tool === 'add' &&
-          ['add', 'player', 'ball'].includes(state.tool)
+            ['add', 'player', 'ball', 'cone'].includes(state.tool)
         ) ||
         (
           toolButton.dataset.tool === state.tool &&
@@ -6493,6 +6677,8 @@ function restoreBoardState(savedState) {
   };
 
   state.balls = normalizeBalls(previous);
+
+  state.cones = deepCopy(previous.cones || []);
 
   state.drawings = previous.drawings;
 

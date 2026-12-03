@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="194" height="194" viewBox="0 0 194 194" version="1.1">
+  <!-- Direct overhead view of an orange training cone -->
+  <circle cx="97" cy="97" r="94" fill="#000000"/>
+  <circle cx="97" cy="97" r="87" fill="#ff7a00"/>
+  <circle cx="97" cy="97" r="57" fill="#ffffff"/>
+  <circle cx="97" cy="97" r="48" fill="#ff7a00"/>
+  <circle cx="97" cy="97" r="13" fill="#000000"/>
+</svg>

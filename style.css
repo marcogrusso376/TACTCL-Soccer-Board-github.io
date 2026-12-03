@@ -420,11 +420,18 @@ button {
   color: #221a76;
 }
 
-.add-option-button span {
-  font-size: 16px;
-  width: 17px;
+.add-option-button.active {
+  border: 2px solid #37259a;
+  background: #c3cbd6;
+  color: #171044;
+  box-shadow: 0 0 0 1px #37259a;
+}
+
+.add-option-button img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
   flex-shrink: 0;
-  text-align: center;
 }
 
 .empty-selection {
@@ -754,7 +761,8 @@ button {
 
 /* Keep individual players and the ball interactive. */
 .player,
-.ball {
+.ball,
+.cone {
   pointer-events: auto;
 }
 
@@ -778,6 +786,7 @@ button {
   font-weight: 800;
   line-height: 1;
   touch-action: none;
+  z-index: 6;
 }
 
 /*Player specfic colors */
@@ -841,6 +850,28 @@ button {
 
 /* Downloaded soccer ball SVG. */
 .ball img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Training cone marker. */
+.cone {
+  position: absolute;
+  width: 1.8cqw;
+  height: 1.8cqw;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  cursor: grab;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+
+.cone img {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -1366,8 +1397,8 @@ button {
 
 
 .pitch-stage.vertical {
-  width: min(100%, calc(min(88vh, 800px) * 640 / 1060));
-  aspect-ratio: 640 / 1060;
+  width: min(100%, calc(min(88vh, 800px) * 760 / 1100));
+  aspect-ratio: 760 / 1100;
   height: auto;
   flex-shrink: 0;
 }
@@ -1375,19 +1406,19 @@ button {
 
 /* Rotate and resize the pitch to fit the vertical stage. */
 .pitch-stage.vertical .pitch {
-  width: 165.625%;
-  height: 60.377%;
-  left: -32.8125%;
-  top: 19.811%;
+  width: 144.7368%;
+  height: 69.0909%;
+  left: -22.3684%;
+  top: 15.4545%;
   transform: rotate(-90deg);
   transform-origin: center center;
 }
 
 /* Vertical field: larger, readable player markers. */
 .pitch-stage.vertical .player {
-  width: 9cqw;
-  height: 9cqw;
-  font-size: 5.5cqw;
+  width: 7cqw;
+  height: 7cqw;
+  font-size: 4cqw;
   transform: translate(-50%, -50%) rotate(90deg);
 }
 
@@ -1397,8 +1428,14 @@ button {
 
 /* Vertical field: larger soccer ball. */
 .pitch-stage.vertical .ball {
-  width: 5cqw;
-  height: 5cqw;
+  width: 4cqw;
+  height: 4cqw;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.pitch-stage.vertical .cone {
+  width: 2.5cqw;
+  height: 2.5cqw;
   transform: translate(-50%, -50%) rotate(90deg);
 }
 
@@ -1813,12 +1850,12 @@ button {
   .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden])) {
 
     --board-width: min(
-      calc((100dvh - 90px) * 640 / 1060),
+      calc((100dvh - 90px) * 760 / 1060),
       700px
     );
 
     display: grid;
-    grid-template-columns: 165px minmax(0, var(--board-width)) minmax(280px, 320px);
+    grid-template-columns: 165px minmax(0, var(--board-width)) minmax(280px, 280px);
     grid-template-rows: minmax(0, 1fr);
 
     column-gap: clamp(12px, 2vw, 28px);
@@ -1916,12 +1953,12 @@ button {
     grid-column: 2;
     grid-row: 1;
 
-    width: var(--board-width);
+    width: min(var(--board-width), calc((100dvh - 120px) * 760 / 1100));
     height: auto;
 
-    max-height: calc(100dvh - 90px);
+    max-height: calc(100dvh - 120px);
 
-    aspect-ratio: 640 / 1060;
+    aspect-ratio: 760 / 1060;
 
     min-height: 0;
     flex: none;
@@ -2022,7 +2059,7 @@ button {
     grid-column: 2;
     grid-row: 1;
 
-    width: min(100%, calc((100dvh - 270px) * 640 / 1060));
+    width: min(100%, calc((100dvh - 270px) * 760 / 1060));
     max-height: calc(100dvh - 270px);
 
   }
@@ -2040,3 +2077,4 @@ button {
   }
 
 }
+
