@@ -154,6 +154,26 @@ const playNextFrameBtn = document.getElementById('playNextFrameBtn');
 const playFullAnimationBtn = document.getElementById('playFullAnimationBtn');
 const animationSpeedSelect = document.getElementById('animationSpeed');
 
+// Keep the vertical animation bar exactly as wide as the pitch.
+// Let CSS control the animation toolbar width in both orientations.
+function syncAnimationToolbarWidth() {
+
+  if (!animationToolbar) return;
+
+  // Let CSS control the animation toolbar width.
+  animationToolbar.style.removeProperty('width');
+
+}
+
+// Update automatically when the board changes size.
+const animationWidthObserver = new ResizeObserver(
+  syncAnimationToolbarWidth
+);
+
+animationWidthObserver.observe(pitchStage);
+
+window.addEventListener('resize', syncAnimationToolbarWidth);
+
 const followCurvedPassToggle =
   document.getElementById('followCurvedPassToggle');
 
@@ -230,6 +250,8 @@ function applyFieldOrientation() {
       ? 'Vertical field'
       : 'Horizontal field';
 
+
+  syncAnimationToolbarWidth();
 }
 
 /* =========================================================
@@ -1154,6 +1176,8 @@ function updateAnimationControls() {
   // Keep the timeline visible so users can create Frame 1.
   animationToolbar.hidden = false;
 
+  syncAnimationToolbarWidth();
+
   const hasAnimation = !!state.animation;
 
   const frames = hasAnimation
@@ -2051,6 +2075,18 @@ const formationPositionIndexes = {
 /* =========================================================
    7. CREATE TEAMS
    ========================================================= */
+function getTeamCoordinates(team, x, y) {
+
+  if (team === 'away') {
+    return {
+      x: 100 - x,
+      y: 100 - y
+    };
+  }
+
+  return { x, y };
+
+}
 
 
 function makeTeam(team, formation = '4-3-3') {
@@ -2065,25 +2101,42 @@ function makeTeam(team, formation = '4-3-3') {
 
   const numbers = numbersBySize[state.fieldSize];
 
-  return coords.map(([x, y], i) => ({
+  const positionIndexes = state.fieldSize === '11v11'
+    ? formationPositionIndexes[formation]
+    : null;
 
-    id: `${team}-${Date.now()}-${i}-${Math.random().toString(16).slice(2,6)}`,
+  return coords.map((_, i) => {
 
-    team: team,
+    const position = defaultPlayerPositions[i];
 
-    number: numbers[i] ?? i + 1,
+    // Find the correct coordinate for this player's position.
+    const positionIndex = positionIndexes
+      ? positionIndexes[position] ?? i
+      : i;
 
-    position: defaultPlayerPositions[i],
+    const [x, y] = coords[positionIndex] || coords[i];
 
-    name: '',
+    return {
 
-    role: i === 0 ? 'goalkeeper' : 'outfield',
+      id: `${team}-${Date.now()}-${i}-${Math.random().toString(16).slice(2,6)}`,
 
-    x: team === 'home' ? x : 100 - x,
+      team: team,
 
-    y: y
+      number: numbers[i] ?? i + 1,
 
-  }));
+      position: position,
+
+      name: '',
+
+      role: i === 0 ? 'goalkeeper' : 'outfield',
+
+      x: team === 'home' ? x : 100 - x,
+
+      y: team === 'home' ? y : 100 - y
+
+    };
+
+  });
 
 }
 
@@ -5988,35 +6041,6 @@ document.querySelectorAll('.tool-button').forEach(button => {
 
     });
 
-
-    // Update the board instructions.
-    const hints = {
-
-      select: 'Drag players and the ball to reposition them.',
-
-      player: 'Click anywhere on the pitch to add a player.',
-
-      ball: 'Click the pitch to add a ball.',
-
-      arrow: 'Click and drag to draw an arrow.',
-
-      line: 'Click and drag to draw a line.',
-
-      draw: 'Click and drag to draw freely.',
-
-      eraser: 'Click a player, ball, or pitch drawing to remove it.',
-
-      group: 'Click three or more players to create a tactical group.',
-
-      zones: 'Click and drag on the pitch to create a tactical zone.'
-
-    };
-
-    document.getElementById('boardHint').textContent =
-      hints[state.tool] || '';
-
-    render();
-
   });
 
 });
@@ -6115,9 +6139,10 @@ function applyFormation(team, formation) {
 
       const [x, y] = positionCoords;
 
-      player.x = team === 'home' ? x : 100 - x;
+      const position = getTeamCoordinates(team, x, y);
 
-      player.y = y;
+      player.x = position.x;
+      player.y = position.y;
 
     }
 
@@ -6412,6 +6437,48 @@ document.addEventListener('keydown', (event) => {
   }
 
 });
+
+
+/* =========================================================
+   KEYBOARD SHORTCUTS FOR BOARD TOOLS
+   ========================================================= */
+
+document.addEventListener('keydown', (event) => {
+
+  // Ignore shortcuts when the user is typing.
+  const isTyping = event.target.closest?.(
+    'input, textarea, select, [contenteditable="true"]'
+  );
+
+  if (isTyping || event.target.isContentEditable) return;
+
+  // Don't interfere with Ctrl, Cmd, or Alt shortcuts.
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+  // Map each key to its corresponding tool button.
+  const toolShortcuts = {
+    s: document.querySelector('.tool-button[data-tool="select"]'),
+    a: document.querySelector('.tool-button[data-tool="add"]'),
+    d: document.getElementById('lineArrowToolButton'),
+    e: document.querySelector('.tool-button[data-tool="eraser"]'),
+    g: document.querySelector('.tool-button[data-tool="group"]'),
+    z: document.querySelector('.tool-button[data-tool="zones"]')
+  };
+
+  const key = event.key.toLowerCase();
+
+  const toolButton = toolShortcuts[key];
+
+  // Ignore keys that aren't assigned to a tool.
+  if (!toolButton) return;
+
+  event.preventDefault();
+
+  // Use the existing click handler to activate the tool.
+  toolButton.click();
+
+});
+
 
 
 function restoreBoardState(savedState) {

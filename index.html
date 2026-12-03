@@ -226,48 +226,53 @@
 
         <h2 class="section-label">BOARD TOOLS</h2>
 
+        
         <div class="tool-grid">
-
 
           <!-- Select and move players -->
           <button class="tool-button active" data-tool="select">
             <span>↖</span>
             Select
+            <span class="shortcut-hint">S</span>
           </button>
-
 
           <!-- Add options -->
           <button class="tool-button" data-tool="add">
             <span>+</span>
             Add
+            <span class="shortcut-hint">A</span>
           </button>
-
 
           <!-- Combined Arrow / Draw tool -->
           <button class="tool-button" id="lineArrowToolButton" data-tool="arrow">
             <span class="tool-icon">↗</span>
             <span class="tool-label">Arrow</span>
+            <span class="shortcut-hint">D</span>
           </button>
 
           <!-- Remove players and drawings -->
           <button class="tool-button" data-tool="eraser">
             <span>⌫</span>
             Eraser
+            <span class="shortcut-hint">E</span>
           </button>
 
-          <!-- Select multiple players and create a tactical group -->
+          <!-- Groups -->
           <button class="tool-button" data-tool="group">
             <span>⬡</span>
             Groups
+            <span class="shortcut-hint">G</span>
           </button>
 
-          <!-- Create tactical zones on the pitch -->
+          <!-- Zones -->
           <button class="tool-button" data-tool="zones">
             <span>▧</span>
             Zones
+            <span class="shortcut-hint">Z</span>
           </button>
 
         </div>
+
 
         <!-- FIELD ORIENTATION TOGGLE -->
         <label class="switch-row" for="fieldOrientationToggle">
@@ -630,25 +635,6 @@
            6. WORKSPACE FOOTER
            Displays instructions and the ball legend.
            ================================================= -->
-
-      <div class="workspace-footer">
-
-        <span id="boardHint">
-          Click players, balls, and other objects to reposition or update them.
-        </span>
-
-
-        <span>
-
-          <span class="legend-dot home-dot"></span>
-          Home
-
-          <span class="legend-dot away-dot"></span>
-          Away
-
-        </span>
-
-      </div>
 
 
     </section>
