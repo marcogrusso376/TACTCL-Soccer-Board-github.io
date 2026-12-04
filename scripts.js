@@ -6911,6 +6911,7 @@ function buildSavePayload() {
     fieldOrientation: state.fieldOrientation,
     fieldSize: state.fieldSize,
     balls: state.balls,
+    cones: state.cones,
     drawings: state.drawings,
     groups: state.groups,
     zones: state.zones,
@@ -7169,6 +7170,8 @@ function applySavedData(saved) {
   applyFieldSize();
 
   state.balls = normalizeBalls(saved);
+  
+  state.cones = deepCopy(saved.cones || []);
 
   state.drawings = saved.drawings || [];
 

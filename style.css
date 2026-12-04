@@ -843,8 +843,8 @@ button {
 }
 
 .ball.selected {
-  outline: 2px solid #ffffff;
-  outline-offset: 2.5cqw;
+  outline: 1.5px solid #ffffff;
+  outline-offset: 0px;
   border-radius: 50%;
 }
 
