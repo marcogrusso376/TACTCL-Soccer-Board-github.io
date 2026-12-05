@@ -14,6 +14,19 @@
    - Creating and playing two-frame animations
    ========================================================= */
 
+// =========================================================
+// SUPABASE CONNECTION
+// =========================================================
+
+const SUPABASE_URL = 'https://bnboegyhzfvshjbptdfd.supabase.co';
+
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_vpH7Y-XG1hCz-H_vl-fNMA_w_HxogOp';
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
 // Rebuild the grass stripes as real elements so html2canvas can draw them.
 const STRIPE_ALPHA = 0.03;   // matches your CSS (#ffffff08). Try 0.05 for bolder stripes.
 
@@ -518,6 +531,8 @@ const formations = {
    3. MAIN BOARD STATE
    ========================================================= */
 
+let currentCloudTacticId = null;
+
 let state = {
 
   players: [],
@@ -528,9 +543,9 @@ let state = {
   },
 
   goalkeeperColors: {
-    home: '#e9c840',
-    away: 'rgb(120, 32, 168)'
-  },
+  home: '#e9c840',
+  away: '#7820a8'
+},
 
   balls: [
     { id: 'ball-1', x: 50, y: 50 }
@@ -2345,6 +2360,9 @@ function render() {
 
   // Update the animation buttons.
   updateAnimationControls();
+
+  // Automatically save changes to the board.
+  scheduleAutoSave();
 
 }
 
@@ -6908,6 +6926,7 @@ function buildSavePayload() {
   return {
     players: state.players,
     teamColors: state.teamColors,
+    goalkeeperColors: state.goalkeeperColors,
     fieldOrientation: state.fieldOrientation,
     fieldSize: state.fieldSize,
     balls: state.balls,
@@ -6924,20 +6943,95 @@ function buildSavePayload() {
 
 }
 
-// Save inside this browser (your existing button).
-document.getElementById('saveBtn').addEventListener('click', () => {
+
+// =========================================================
+// AUTOMATIC BROWSER SAVING
+// =========================================================
+
+let autoSaveTimer = null;
+
+let cloudAutoSaveTimer = null;
+
+function updateSaveStatus(message, saved = false) {
+
+  const status = document.getElementById('saveStatus');
+
+  if (!status) return;
+
+  status.textContent = message;
+  status.classList.toggle('saved', saved);
+
+}
+
+function saveToBrowser() {
 
   if (isAnimating) return;
 
-  localStorage.setItem(
-    'tactcl-board-save',
-    JSON.stringify(buildSavePayload())
-  );
+  try {
 
-  showToast('Tactic saved in this browser');
+    localStorage.setItem(
+      'tactcl-board-save',
+      JSON.stringify(buildSavePayload())
+    );
+
+    updateSaveStatus('Saved', true);
+
+  } catch (error) {
+
+    console.error('Automatic save failed:', error);
+
+    updateSaveStatus('Save failed');
+
+  }
+
+}
+
+
+function scheduleAutoSave() {
+
+  if (isAnimating) return;
+
+  updateSaveStatus('Unsaved changes');
+
+  // Reset the browser autosave timer.
+  clearTimeout(autoSaveTimer);
+
+  autoSaveTimer = setTimeout(() => {
+
+    updateSaveStatus('Saving...');
+
+    saveToBrowser();
+
+  }, 3000);
+
+  // Reset the cloud autosave timer.
+  clearTimeout(cloudAutoSaveTimer);
+
+  // Only autosave to the cloud if an existing cloud tactic is loaded.
+  if (currentCloudTacticId && currentUser) {
+
+    cloudAutoSaveTimer = setTimeout(() => {
+
+      updateCloudTactic();
+
+    }, 3000);
+
+  }
+
+}
+
+
+
+// Make one final save when the page is closed or refreshed.
+window.addEventListener('pagehide', () => {
+
+  clearTimeout(autoSaveTimer);
+
+  if (!isAnimating) {
+    saveToBrowser();
+  }
 
 });
-
 
 /* =========================================================
    29b. SAVE AS (download a file) AND IMPORT
@@ -7114,6 +7208,11 @@ importFile.addEventListener('change', () => {
       }
 
       snapshot();                       // so Undo can bring the old board back
+
+      // Disconnect the previous cloud tactic.
+      currentCloudTacticId = null;
+      clearTimeout(cloudAutoSaveTimer);
+
       applySavedData(parsed.data);
 
       showToast(`Imported "${state.boardName}"`);
@@ -7157,6 +7256,16 @@ function applySavedData(saved) {
       : '#ef0808'
   };
 
+  state.goalkeeperColors = {
+    home: /^#[0-9a-f]{6}$/i.test(saved.goalkeeperColors?.home || '')
+      ? saved.goalkeeperColors.home
+      : '#e9c840',
+
+    away: /^#[0-9a-f]{6}$/i.test(saved.goalkeeperColors?.away || '')
+      ? saved.goalkeeperColors.away
+      : '#7820a8'
+  };
+
   state.fieldOrientation =
     saved.fieldOrientation === 'vertical'
       ? 'vertical'
@@ -7170,7 +7279,7 @@ function applySavedData(saved) {
   applyFieldSize();
 
   state.balls = normalizeBalls(saved);
-  
+
   state.cones = deepCopy(saved.cones || []);
 
   state.drawings = saved.drawings || [];
@@ -7694,4 +7803,679 @@ document.getElementById('cancelZoneButton').addEventListener('click', () => {
   document.getElementById('zoneConfirmControls').hidden = true;
 
   render();
+});
+
+/* =========================================================
+   33. LOGIN / ACCOUNT MODAL
+   ========================================================= */
+
+const loginBtn = document.getElementById('loginBtn');
+const authOverlay = document.getElementById('authOverlay');
+const closeAuthBtn = document.getElementById('closeAuthBtn');
+const authForm = document.getElementById('authForm');
+const authTitle = document.getElementById('authTitle');
+const authDescription = document.getElementById('authDescription');
+const authSubmitBtn = document.getElementById('authSubmitBtn');
+const switchAuthModeBtn = document.getElementById('switchAuthMode');
+
+const authUsername = document.getElementById('authUsername');
+const authEmailGroup = document.getElementById('authEmailGroup');
+const authEmail = document.getElementById('authEmail');
+const authPassword = document.getElementById('authPassword');
+
+let isSignUpMode = false;
+
+// Account dropdown elements.
+const accountDropdown = document.getElementById('accountDropdown');
+const accountDropdownUsername = document.getElementById('accountDropdownUsername');
+
+// My Tactics window elements.
+const myTacticsBtn = document.getElementById('myTacticsBtn');
+const myTacticsOverlay = document.getElementById('myTacticsOverlay');
+const closeMyTacticsBtn = document.getElementById('closeMyTacticsBtn');
+const myTacticsList = document.getElementById('myTacticsList');
+
+// Track the currently signed-in user.
+let currentUser = null;
+
+// Update the header button when login status changes.
+function updateAccountButton(user) {
+
+  currentUser = user;
+
+  if (user) {
+    loginBtn.textContent = 'Account';
+
+    accountDropdownUsername.textContent =
+      user.user_metadata?.username || 'Your Account';
+
+  } else {
+    loginBtn.textContent = 'Log In';
+    accountDropdown.hidden = true;
+  }
+
+}
+
+// Check for an existing session when TACTCL opens.
+supabaseClient.auth.getSession().then(({ data, error }) => {
+
+  if (error) {
+    console.error('Could not check login session:', error);
+    return;
+  }
+
+  updateAccountButton(data.session?.user || null);
+
+});
+
+// Keep the header updated when users log in or out.
+supabaseClient.auth.onAuthStateChange((_event, session) => {
+
+  updateAccountButton(session?.user || null);
+
+});
+
+
+// Capture the board and upload its screenshot to Supabase Storage.
+async function uploadTacticPreview() {
+
+  const board = document.querySelector('.pitch-stage');
+
+  if (!board) {
+    throw new Error('Could not find the soccer board');
+  }
+
+  // Capture the board as an image.
+  const canvas = await html2canvas(board, {
+    backgroundColor: null,
+    scale: 1,
+    useCORS: true,
+    onclone: prepareCloneForExport
+  });
+
+  // Convert the image into a PNG file.
+  const imageBlob = await new Promise(resolve => {
+    canvas.toBlob(resolve, 'image/png');
+  });
+
+  if (!imageBlob) {
+    throw new Error('Could not create the board screenshot');
+  }
+
+  // Give this screenshot its own unique storage location.
+  const filePath = `${currentUser.id}/${crypto.randomUUID()}.png`;
+
+  // Upload the screenshot.
+  const { error } = await supabaseClient
+    .storage
+    .from('tactic-previews')
+    .upload(filePath, imageBlob, {
+      contentType: 'image/png',
+      upsert: false
+    });
+
+  if (error) {
+    throw error;
+  }
+
+  // Get the public image URL.
+  const { data } = supabaseClient
+    .storage
+    .from('tactic-previews')
+    .getPublicUrl(filePath);
+
+  return data.publicUrl;
+
+}
+
+// Automatically update the currently loaded cloud tactic.
+async function updateCloudTactic() {
+
+  // Only update a tactic that is already saved in the cloud.
+  if (!currentUser || !currentCloudTacticId || isAnimating) {
+    return;
+  }
+
+  try {
+
+    // Capture an updated screenshot.
+    const previewUrl = await uploadTacticPreview();
+
+    // Update the existing database entry.
+    const { error } = await supabaseClient
+      .from('tactics')
+      .update({
+        name: state.boardName,
+        data: {
+          ...buildSavePayload(),
+          previewUrl: previewUrl
+        }
+      })
+      .eq('id', currentCloudTacticId)
+      .eq('user_id', currentUser.id);
+
+    if (error) {
+      throw error;
+    }
+
+    updateSaveStatus('Cloud saved', true);
+
+  } catch (error) {
+
+    console.error('Cloud autosave failed:', error);
+    updateSaveStatus('Cloud save failed');
+
+  }
+
+}
+
+// Save the current tactic to the user's cloud account.
+
+// Save the current tactic and its screenshot to the user's cloud account.
+document.getElementById('saveCloudBtn').addEventListener('click', async () => {
+
+  if (isAnimating) {
+    showToast('Wait for the animation to finish');
+    return;
+  }
+
+  if (!currentUser) {
+    showToast('Log in to save tactics to the cloud');
+    return;
+  }
+
+  showToast('Saving tactic and screenshot...');
+
+  try {
+
+    // Get the names of this user's existing tactics.
+    const { data: existingTactics, error: nameError } =
+      await supabaseClient
+        .from('tactics')
+        .select('name')
+        .eq('user_id', currentUser.id);
+
+    if (nameError) {
+      throw nameError;
+    }
+
+    // Find a unique name if this one already exists.
+    // Remove any automatically added number from the previous save.
+    const baseName = state.boardName
+      .replace(/\s\(\d+\)$/, '')
+      .trim() || 'Untitled tactic';
+
+    const existingNames = new Set(
+      existingTactics.map(tactic => tactic.name.toLowerCase())
+    );
+
+    let uniqueName = baseName;
+    let number = 1;
+
+    while (existingNames.has(uniqueName.toLowerCase())) {
+      uniqueName = `${baseName} ${number}`;
+      number++;
+    }
+
+    // Update the board name if a number was needed.
+    state.boardName = uniqueName;
+    document.getElementById('boardName').textContent = uniqueName;
+
+    // Capture and upload the board screenshot.
+    const previewUrl = await uploadTacticPreview();
+
+    // Save the tactic along with its screenshot URL.
+    const { error } = await supabaseClient
+      .from('tactics')
+      .insert({
+        user_id: currentUser.id,
+        name: state.boardName,
+        data: {
+          ...buildSavePayload(),
+          previewUrl: previewUrl
+        }
+      });
+
+    if (error) {
+      throw error;
+    }
+
+    showToast('Tactic saved to cloud!');
+
+  } catch (error) {
+
+    console.error('Cloud save failed:', error);
+    showToast('Cloud save failed');
+
+  }
+
+});
+
+
+
+// Update the modal depending on login or signup mode.
+function updateAuthModal() {
+
+  authTitle.textContent = isSignUpMode
+    ? 'Create Your Account'
+    : 'Welcome Back';
+
+  authDescription.textContent = isSignUpMode
+    ? 'Create an account to save and access your tactics.'
+    : 'Log in to save and access your tactics.';
+
+  authSubmitBtn.textContent = isSignUpMode
+    ? 'Create Account'
+    : 'Log In';
+
+  switchAuthModeBtn.textContent = isSignUpMode
+    ? 'Log In'
+    : 'Create Account';
+
+  switchAuthModeBtn.parentElement.firstChild.textContent =
+    isSignUpMode
+      ? 'Already have an account? '
+      : "Don't have an account? ";
+
+  // Only show email during account creation.
+  authEmailGroup.hidden = !isSignUpMode;
+  authEmail.required = isSignUpMode;
+
+  authPassword.autocomplete = isSignUpMode
+    ? 'new-password'
+    : 'current-password';
+}
+
+// Open login modal or account menu.
+loginBtn.addEventListener('click', () => {
+
+  if (currentUser) {
+    accountDropdown.hidden = !accountDropdown.hidden;
+    return;
+  }
+
+  isSignUpMode = false;
+  authForm.reset();
+  updateAuthModal();
+  authOverlay.hidden = false;
+
+});
+
+// Log out of the current account.
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    console.error('Logout failed:', error);
+    showToast('Could not log out.');
+    return;
+  }
+
+  accountDropdown.hidden = true;
+  showToast('Logged out successfully.');
+
+});
+
+
+// Open My Tactics and load saved boards.
+myTacticsBtn.addEventListener('click', async () => {
+
+  accountDropdown.hidden = true;
+  myTacticsOverlay.hidden = false;
+
+  myTacticsList.innerHTML = '<p>Loading your tactics...</p>';
+
+  if (!currentUser) {
+    myTacticsList.innerHTML = '<p>Please log in to view your tactics.</p>';
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from('tactics')
+    .select('id, name, created_at, data')
+    .eq('user_id', currentUser.id)
+    .order('created_at', { ascending: false });
+
+  console.log('My Tactics query result:', {
+    userId: currentUser.id,
+    data: data,
+    error: error
+  });
+
+  if (error) {
+    console.error('Could not load tactics:', error);
+    myTacticsList.innerHTML = '<p>Could not load your tactics.</p>';
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    myTacticsList.innerHTML = '<p>No saved tactics yet.</p>';
+    return;
+  }
+
+  myTacticsList.innerHTML = '';
+
+  data.forEach(tactic => {
+
+    const tacticItem = document.createElement('div');
+
+    tacticItem.className = 'saved-tactic-item';
+
+    // Display the saved board screenshot.
+    const previewImage = document.createElement('img');
+
+    previewImage.className = 'saved-tactic-preview';
+    previewImage.alt = `${tactic.name} preview`;
+
+    if (tactic.data?.previewUrl) {
+      previewImage.src = tactic.data.previewUrl;
+    } else {
+      previewImage.hidden = true;
+    }
+
+    const tacticName = document.createElement('strong');
+    tacticName.textContent = tactic.name;
+
+    const tacticDate = document.createElement('p');
+    tacticDate.textContent = new Date(tactic.created_at).toLocaleDateString();
+
+    // Rename this tactic.
+    const renameBtn = document.createElement('button');
+    renameBtn.textContent = 'Rename';
+    renameBtn.className = 'saved-tactic-rename';
+
+    renameBtn.addEventListener('click', async event => {
+
+      event.stopPropagation();
+
+      const newName = prompt('Enter a new name for this tactic:', tactic.name);
+
+      if (newName === null) return;
+
+      const trimmedName = newName.trim();
+
+      if (!trimmedName) {
+        showToast('Tactic name cannot be empty');
+        return;
+      }
+
+      const { error } = await supabaseClient
+        .from('tactics')
+        .update({ name: trimmedName })
+        .eq('id', tactic.id)
+        .eq('user_id', currentUser.id);
+
+      if (error) {
+        console.error('Could not rename tactic:', error);
+        showToast('Could not rename tactic');
+        return;
+      }
+
+      tactic.name = trimmedName;
+      tactic.data.boardName = trimmedName;
+      tacticName.textContent = trimmedName;
+
+      // Update the visible board title if this is the currently loaded tactic.
+      if (currentCloudTacticId === tactic.id) {
+        state.boardName = trimmedName;
+        document.getElementById('boardName').textContent = trimmedName;
+      }
+
+      showToast('Tactic renamed!');
+
+    });
+
+
+    // Delete this tactic.
+    const deleteBtn = document.createElement('button');
+    deleteBtn.textContent = 'Delete';
+    deleteBtn.className = 'saved-tactic-delete';
+
+    deleteBtn.addEventListener('click', async event => {
+
+      event.stopPropagation();
+
+      if (!confirm(`Permanently delete "${tactic.name}"? This cannot be undone.`)) {
+        return;
+      }
+
+      const { error } = await supabaseClient
+        .from('tactics')
+        .delete()
+        .eq('id', tactic.id)
+        .eq('user_id', currentUser.id);
+
+      if (error) {
+        console.error('Could not delete tactic:', error);
+        showToast('Could not delete tactic');
+        return;
+      }
+
+      // Clear the loaded tactic reference if this was the deleted one.
+      if (currentCloudTacticId === tactic.id) {
+        currentCloudTacticId = null;
+      }
+
+      // Remove the deleted tactic from the list.
+      tacticItem.remove();
+
+      // Show an empty-state message if no tactics remain.
+      if (myTacticsList.children.length === 0) {
+        myTacticsList.innerHTML = '<p>No saved tactics yet.</p>';
+      }
+
+      showToast('Tactic deleted!');
+
+    });
+
+
+    // Group the tactic name and date together.
+    const tacticInfo = document.createElement('div');
+    tacticInfo.className = 'saved-tactic-info';
+
+    tacticInfo.appendChild(tacticName);
+    tacticInfo.appendChild(tacticDate);
+
+    // Group the action buttons together.
+    const tacticActions = document.createElement('div');
+    tacticActions.className = 'saved-tactic-actions';
+
+    tacticActions.appendChild(renameBtn);
+    tacticActions.appendChild(deleteBtn);
+
+    // Add the screenshot, information, and actions to the tactic card.
+    tacticItem.appendChild(previewImage);
+    tacticItem.appendChild(tacticInfo);
+    tacticItem.appendChild(tacticActions);
+
+    // Load this tactic when clicked.
+    tacticItem.addEventListener('click', () => {
+
+      if (isAnimating) {
+        showToast('Wait for the animation to finish');
+        return;
+      }
+
+      if (!confirm(`Load "${tactic.name}"? This will replace your current board.`)) {
+        return;
+      }
+
+      // Save the current board so it can be restored with Undo.
+      snapshot();
+
+      // Load the selected cloud tactic.
+      currentCloudTacticId = tactic.id;
+
+      applySavedData({
+        ...tactic.data,
+        boardName: tactic.name
+      });
+
+      document.getElementById('boardName').textContent = state.boardName;
+
+      // Close the My Tactics window.
+      myTacticsOverlay.hidden = true;
+
+      showToast(`Loaded "${tactic.name}"`);
+
+    });
+
+    myTacticsList.appendChild(tacticItem);
+
+  });
+
+});
+
+// Close the My Tactics window.
+closeMyTacticsBtn.addEventListener('click', () => {
+
+  myTacticsOverlay.hidden = true;
+
+});
+
+// Close My Tactics when clicking outside the window.
+myTacticsOverlay.addEventListener('click', event => {
+
+  if (event.target === myTacticsOverlay) {
+    myTacticsOverlay.hidden = true;
+  }
+
+});
+
+
+// Close account dropdown when clicking outside.
+document.addEventListener('click', event => {
+
+  if (!event.target.closest('.account-menu-container')) {
+    accountDropdown.hidden = true;
+  }
+
+});
+
+// Close modal.
+closeAuthBtn.addEventListener('click', () => {
+  authOverlay.hidden = true;
+});
+
+// Close when clicking outside.
+authOverlay.addEventListener('click', event => {
+  if (event.target === authOverlay) {
+    authOverlay.hidden = true;
+  }
+});
+
+// Switch between login and signup.
+switchAuthModeBtn.addEventListener('click', () => {
+  isSignUpMode = !isSignUpMode;
+  authForm.reset();
+  updateAuthModal();
+});
+
+// Close modal and account dropdown with Escape.
+document.addEventListener('keydown', event => {
+
+  if (event.key === 'Escape') {
+    authOverlay.hidden = true;
+    accountDropdown.hidden = true;
+    myTacticsOverlay.hidden = true;
+  }
+
+});
+
+// Authentication will be connected in the next step.
+// Handle account creation and login.
+authForm.addEventListener('submit', async event => {
+
+  event.preventDefault();
+
+  const username = authUsername.value.trim();
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+
+  // Basic username validation.
+  if (!/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
+    showToast('Username must be 3–24 characters and use only letters, numbers, or underscores.');
+    return;
+  }
+
+  authSubmitBtn.disabled = true;
+  authSubmitBtn.textContent = 'Please wait...';
+
+  try {
+
+    // =========================
+    // CREATE ACCOUNT
+    // =========================
+
+    if (isSignUpMode) {
+
+      const { data, error } = await supabaseClient.auth.signUp({
+
+        email: email,
+
+        password: password,
+
+        options: {
+          data: {
+            username: username
+          }
+        }
+
+      });
+
+      if (error) throw error;
+
+      showToast('Account created! Check your email to confirm your account.');
+
+      authForm.reset();
+      authOverlay.hidden = true;
+
+      return;
+
+    }
+
+    // =========================
+    // LOG IN
+    // =========================
+
+    const { data, error } = await supabaseClient.functions.invoke(
+      'username-login',
+      {
+        body: {
+          username: username,
+          password: password
+        }
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data.session) {
+      throw new Error('Login failed. Please try again.');
+    }
+
+    const { error: sessionError } =
+      await supabaseClient.auth.setSession(data.session);
+
+    if (sessionError) throw sessionError;
+
+    showToast('Successfully logged in!');
+
+    authForm.reset();
+    authOverlay.hidden = true;
+
+  } catch (error) {
+
+    console.error('Authentication error:', error);
+
+    showToast(error.message || 'Something went wrong. Please try again.');
+
+  } finally {
+
+    authSubmitBtn.disabled = false;
+    updateAuthModal();
+
+  }
+
 });

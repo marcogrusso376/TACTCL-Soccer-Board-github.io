@@ -2078,3 +2078,354 @@ button {
 
 }
 
+.save-status {
+  color: #9eacbd;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.save-status.saved {
+  color: #5bc18a;
+}
+
+
+/* ==================== LOGIN / ACCOUNT MODAL ==================== */
+
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 18, 32, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+.auth-overlay[hidden] {
+  display: none;
+}
+
+.auth-modal {
+  position: relative;
+  width: 100%;
+  max-width: 410px;
+  padding: 34px;
+  border: 1px solid #3a5675;
+  border-radius: 12px;
+  background: var(--navy);
+  color: white;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+/* Give My Tactics more room for board previews */
+#myTacticsOverlay .auth-modal {
+  max-width: 750px;
+}
+
+/* Space out the saved tactics */
+#myTacticsList {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* MODAL HEADING */
+
+.auth-modal h2 {
+  margin: 0 0 9px;
+  color: #ffffff;
+  font-family: Manrope, sans-serif;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.auth-modal > p:not(.auth-switch) {
+  margin: 0 0 25px;
+  color: #9eacbd;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* CLOSE BUTTON */
+
+.auth-close {
+  position: absolute;
+  top: 15px;
+  right: 17px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #9eacbd;
+  font-size: 23px;
+  transition: 0.15s ease;
+}
+
+.auth-close:hover {
+  background: #24364b;
+  color: white;
+}
+
+/* FORM */
+
+.auth-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.auth-modal label {
+  margin-top: 9px;
+  color: #dce4ed;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* INPUTS */
+
+.auth-modal input {
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid #3a485a;
+  border-radius: 7px;
+  outline: none;
+  background: #1c2a40;
+  color: white;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  transition: border-color 0.15s ease,
+              box-shadow 0.15s ease;
+}
+
+.auth-modal input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(131, 108, 225, 0.16);
+}
+
+.auth-modal input::placeholder {
+  color: #8290a3;
+}
+
+/* EMAIL FIELD GROUP */
+
+#authEmailGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+#authEmailGroup[hidden] {
+  display: none;
+}
+
+/* SUBMIT BUTTON */
+
+.auth-submit {
+  width: 100%;
+  margin-top: 17px;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: var(--blue);
+  color: #172235;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  transition: 0.15s ease;
+}
+
+.auth-submit:hover {
+  background: #a092f0;
+  transform: translateY(-1px);
+}
+
+.auth-submit:active {
+  transform: translateY(0);
+}
+
+/* SWITCH BETWEEN LOGIN AND SIGNUP */
+
+.auth-switch {
+  margin: 24px 0 0 !important;
+  padding-top: 18px;
+  border-top: 1px solid #293b52;
+  text-align: center;
+  color: #9eacbd;
+  font-size: 12px;
+}
+
+.auth-switch button {
+  border: 0;
+  padding: 3px;
+  background: transparent;
+  color: #a092f0;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.auth-switch button:hover {
+  color: white;
+  text-decoration: underline;
+}
+
+/* SMALL SCREEN SUPPORT */
+
+@media (max-width: 480px) {
+  .auth-modal {
+    padding: 28px 23px;
+  }
+
+  .auth-modal h2 {
+    font-size: 21px;
+  }
+}
+
+
+/* ==================== ACCOUNT DROPDOWN ==================== */
+
+.account-menu-container {
+  position: relative;
+}
+
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 220px;
+  padding: 10px;
+  background: var(--navy);
+  border: 1px solid #3a5675;
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  z-index: 1000;
+}
+
+.account-dropdown[hidden] {
+  display: none;
+}
+
+.account-dropdown-header {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 10px;
+  color: white;
+  overflow: hidden;
+}
+
+.account-dropdown-label {
+  color: #9eacbd;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.account-dropdown-header strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.account-dropdown-divider {
+  height: 1px;
+  margin: 7px 0;
+  background: #3a5675;
+}
+
+.account-dropdown-item {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #e3eaf3;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-dropdown-item:hover {
+  background: #244a70;
+}
+
+.account-dropdown-item.logout-item {
+  color: #f08080;
+}
+
+
+/* My Tactics action buttons */
+.saved-tactic-rename,
+.saved-tactic-delete {
+  padding: 7px 12px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.saved-tactic-rename {
+  background: var(--panel);
+  color: white;
+}
+
+.saved-tactic-rename:hover {
+  background: var(--navy);
+}
+
+.saved-tactic-delete {
+  background: #f3dada;
+  color: #a83232;
+}
+
+.saved-tactic-delete:hover {
+  background: #e9bcbc;
+}
+
+/* My Tactics card layout */
+.saved-tactic-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Saved tactic screenshot thumbnail */
+.saved-tactic-preview {
+  width: 180px;
+  height: 115px;
+  object-fit: contain;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.saved-tactic-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.saved-tactic-info p {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.saved-tactic-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.saved-tactic-item:hover {
+  border-color: var(--blue);
+}

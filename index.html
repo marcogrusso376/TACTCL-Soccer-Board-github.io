@@ -43,11 +43,13 @@
     <!-- Current board name -->
     <div class="board-title">
 
-      <span class="status-dot"></span>
-
       <button type="button" id="boardName" class="board-name-button">
         Untitled tactic
       </button>
+
+      <span class="status-dot"></span>
+
+      <span id="saveStatus" class="save-status">Saved</span>
 
     </div>
 
@@ -56,11 +58,42 @@
     <div class="top-actions">
 
       <button class="btn btn-quiet" id="exportBtn">Export</button>
-
       <button class="btn btn-quiet" id="importBtn">Open</button>
       <button class="btn btn-quiet" id="saveAsBtn">Save As</button>
+      <button class="btn btn-quiet" id="saveCloudBtn">Save to Cloud</button>
+      <div class="account-menu-container">
+
+        <button class="btn btn-quiet" id="loginBtn">
+          Log In
+        </button>
+
+        <div class="account-dropdown" id="accountDropdown" hidden>
+
+          <div class="account-dropdown-header">
+            <span class="account-dropdown-label">SIGNED IN AS</span>
+            <strong id="accountDropdownUsername"></strong>
+          </div>
+
+          <div class="account-dropdown-divider"></div>
+
+          <button class="account-dropdown-item" id="myTacticsBtn">
+            My Tactics
+          </button>
+
+          <button class="account-dropdown-item" id="accountSettingsBtn">
+            Account Settings
+          </button>
+
+          <div class="account-dropdown-divider"></div>
+
+          <button class="account-dropdown-item logout-item" id="logoutBtn">
+            Log Out
+          </button>
+
+        </div>
+
+      </div>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
-      <button class="btn btn-primary" id="saveBtn">Save</button>
 
     </div>
 
@@ -674,7 +707,7 @@
 
             <button class="tool-button" data-tool="draw" type="button">
               <span>✎</span>
-              Draw
+              Free Draw
             </button>
 
           </div>
@@ -833,6 +866,90 @@
 
   </main>
 
+  <!-- LOGIN MODAL -->
+  <div class="auth-overlay" id="authOverlay" hidden>
+
+    <div class="auth-modal">
+
+      <button type="button" class="auth-close" id="closeAuthBtn">
+        &times;
+      </button>
+
+      <h2 id="authTitle">Welcome Back</h2>
+
+      <p id="authDescription">
+        Log in to save and access your tactics.
+      </p>
+
+      <form id="authForm">
+
+        <label for="authUsername">Username</label>
+        <input
+          type="text"
+          id="authUsername"
+          placeholder="Enter your username"
+          autocomplete="username"
+          minlength="3"
+          maxlength="24"
+          required
+        >
+
+        <div id="authEmailGroup" hidden>
+          <label for="authEmail">Email Address</label>
+          <input
+            type="email"
+            id="authEmail"
+            placeholder="Enter your email"
+            autocomplete="email"
+          >
+        </div>
+
+        <label for="authPassword">Password</label>
+        <input
+          type="password"
+          id="authPassword"
+          placeholder="Enter your password"
+          required
+        >
+
+        <button type="submit" class="auth-submit" id="authSubmitBtn">
+          Log In
+        </button>
+
+      </form>
+
+      <p class="auth-switch">
+        Don't have an account?
+        <button type="button" id="switchAuthMode">Create Account</button>
+      </p>
+
+    </div>
+
+  </div>
+
+
+  <!-- MY TACTICS MODAL -->
+  <div class="auth-overlay" id="myTacticsOverlay" hidden>
+
+    <div class="auth-modal">
+
+      <button type="button" class="auth-close" id="closeMyTacticsBtn">
+        &times;
+      </button>
+
+      <h2>My Tactics</h2>
+
+      <p>Access your saved tactical boards.</p>
+
+      <div id="myTacticsList">
+
+        <p>No saved tactics yet.</p>
+
+      </div>
+
+    </div>
+
+  </div>
 
 
   <!-- =====================================================
@@ -845,11 +962,7 @@
   <!-- Library used to turn the tactics board into an image -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
-  <!-- =====================================================
-       8. JAVASCRIPT
-       Load this after the HTML so all elements are available.
-       ===================================================== -->
-
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="scripts.js"></script>
 
 </body>
