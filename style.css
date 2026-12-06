@@ -548,6 +548,18 @@ button {
   user-select: none;
 }
 
+/* Floating TACTCL tool indicator above the native mouse cursor */
+.tool-cursor-indicator {
+  position: fixed;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 99999;
+  display: none;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+}
+
 /* The white-lined playing field, inset to leave grass on every side */
 .field-markings {
   position: absolute;
@@ -1847,7 +1859,7 @@ button {
      Right: Animation controls
      ===================================================== */
 
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden])) {
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden])) {
 
     --board-width: min(
       calc((100dvh - 90px) * 760 / 1060),
@@ -1865,7 +1877,7 @@ button {
   }
 
   /* LEFT: Game format and board actions */
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden]))
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
   .workspace-toolbar {
 
     grid-column: 1;
@@ -1882,7 +1894,7 @@ button {
 
   }
 
-  .workspace:has(.pitch-stage.vertical)
+  .workspace:has(.pitch-stage.vertical:not(.view-half))
   .field-size-setting {
 
     display: flex;
@@ -1892,7 +1904,7 @@ button {
 
   }
 
-  .workspace:has(.pitch-stage.vertical)
+  .workspace:has(.pitch-stage.vertical:not(.view-half))
   .field-size-select {
 
     width: 100%;
@@ -1900,7 +1912,7 @@ button {
 
   }
 
-  .workspace:has(.pitch-stage.vertical)
+  .workspace:has(.pitch-stage.vertical:not(.view-half))
   .view-actions {
 
     display: flex;
@@ -1910,7 +1922,7 @@ button {
 
   }
 
-  .workspace:has(.pitch-stage.vertical)
+  .workspace:has(.pitch-stage.vertical:not(.view-half))
   .view-actions .btn {
 
     width: 100%;
@@ -1919,36 +1931,29 @@ button {
 
   }
 
-
-  /* Keep Game Format near the top */
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden]))
+  /* Match Vertical View toolbar spacing */
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical)):has(.animation-toolbar:not([hidden]))
   .workspace-toolbar {
-
     justify-content: flex-start;
     align-self: stretch;
     padding-top: 8px;
-
   }
 
   /* Keep Game Format by itself */
-  .workspace:has(.pitch-stage.vertical)
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
   .field-size-setting {
-
     margin-bottom: 0;
   }
 
-  /* Move board actions lower */
-  .workspace:has(.pitch-stage.vertical)
+  /* Move Undo/Redo down, matching Vertical View */
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
   .view-actions {
-
-    margin-top: clamp(350px, 10vh, 120px);
-
+    margin-top: clamp(300px, 10vh, 120px);
   }
 
-
   /* CENTER: Larger vertical pitch */
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden]))
-  .pitch-stage.vertical {
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
+  .pitch-stage.vertical:not(.view-half) {
 
     grid-column: 2;
     grid-row: 1;
@@ -1969,7 +1974,7 @@ button {
   }
 
   /* RIGHT: Animation panel */
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden]))
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
   .animation-toolbar:not([hidden]) {
 
     grid-column: 3;
@@ -1993,7 +1998,7 @@ button {
   }
 
   /* Two-column frame buttons */
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden]))
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
   .frame-list {
 
     display: grid;
@@ -2003,7 +2008,7 @@ button {
   }
 
   /* Frame buttons */
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden]))
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
   .frame-button {
 
     min-width: 0;
@@ -2014,7 +2019,7 @@ button {
   }
 
   /* Stack animation controls */
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden]))
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
   .animation-actions {
 
     flex-direction: column;
@@ -2023,10 +2028,10 @@ button {
 
   }
 
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden]))
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
   .animation-actions button,
 
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden]))
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
   #animationSpeed {
 
     width: 100%;
@@ -2038,14 +2043,14 @@ button {
 /* Smaller desktop screens: keep everything usable */
 @media (min-width: 851px) and (max-width: 1100px) {
 
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden])) {
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden])) {
 
     grid-template-columns: 120px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
 
   }
 
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden]))
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
   .workspace-toolbar {
 
     grid-column: 1;
@@ -2053,7 +2058,7 @@ button {
 
   }
 
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden]))
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
   .pitch-stage.vertical {
 
     grid-column: 2;
@@ -2064,7 +2069,7 @@ button {
 
   }
 
-  .workspace:has(.pitch-stage.vertical):has(.animation-toolbar:not([hidden]))
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
   .animation-toolbar:not([hidden]) {
 
     grid-column: 2;
@@ -2428,4 +2433,487 @@ button {
 
 .saved-tactic-item:hover {
   border-color: var(--blue);
+}
+
+/* =========================================================
+   PITCH VIEW OPTIONS
+   ========================================================= */
+
+/* =========================================================
+   HALF FIELD — HORIZONTAL PITCH
+   Home: right attacking end
+   Away: left attacking end
+   ========================================================= */
+
+/* Viewing window: one half of the horizontal pitch. */
+.pitch-stage.view-half:not(.vertical) {
+  width: min(100%, 600px);
+  aspect-ratio: 600 / 760;
+  height: auto;
+  flex-shrink: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Keep the original pitch horizontal and at full height. */
+.pitch-stage.view-half:not(.vertical) .pitch {
+  width: 183.3333%;
+  height: 100%;
+  top: 0;
+  transform: none;
+  transform-origin: center center;
+}
+
+/* HOME: Show the right attacking end. */
+.pitch-stage.view-half-home:not(.vertical) .pitch {
+  left: -83.3333%;
+}
+
+/* AWAY: Show the left attacking end. */
+.pitch-stage.view-half-away:not(.vertical) .pitch {
+  left: 0;
+}
+
+/* Keep all markers in their normal upright orientation. */
+.pitch-stage.view-half:not(.vertical) .player,
+.pitch-stage.view-half:not(.vertical) .ball,
+.pitch-stage.view-half:not(.vertical) .cone {
+  transform: translate(-50%, -50%);
+}
+
+/* =========================================================
+   HALF FIELD — LARGER OBJECTS
+   ========================================================= */
+
+/* Player markers and jersey numbers */
+.pitch-stage.view-half:not(.vertical) .player {
+  width: 5.5cqw;
+  height: 5.5cqw;
+  font-size: 3cqw;
+  border-width: 2px;
+}
+
+/* Player names */
+.pitch-stage.view-half:not(.vertical) .player .player-label {
+  font-size: 2cqw;
+}
+
+/* Soccer ball */
+.pitch-stage.view-half:not(.vertical) .ball {
+  width: 2.8cqw;
+  height: 2.8cqw;
+}
+
+/* Training cones */
+.pitch-stage.view-half:not(.vertical) .cone {
+  width: 2.5cqw;
+  height: 2.5cqw;
+}
+
+/* FREE SPACE — 3:4 blank tactical canvas with grass stripes. */
+.pitch-stage.view-free {
+  width: min(100%, 825px);
+  aspect-ratio: 3 / 4;
+}
+
+.pitch-stage.view-free .field-markings,
+.pitch-stage.view-free .goal-mouth {
+  display: none;
+
+}
+
+
+/* =========================================================
+   HALF FIELD — THREE COLUMN LAYOUT
+   Left: Board controls
+   Center: Horizontal half-field pitch
+   Right: Animation controls
+   ========================================================= */
+
+@media (min-width: 1101px) {
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical)):has(.animation-toolbar:not([hidden])) {
+    --board-width: min(
+      calc((100dvh - 150px) * 600 / 760),
+      600px
+    );
+
+    display: grid;
+    grid-template-columns: 165px minmax(0, var(--board-width)) 280px;
+    grid-template-rows: minmax(0, 1fr);
+
+    column-gap: clamp(12px, 2vw, 28px);
+    justify-content: space-evenly;
+    align-items: center;
+  }
+
+  /* LEFT: Workspace controls */
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .workspace-toolbar {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 16px;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .field-size-setting {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .field-size-select {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .view-actions {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .view-actions .btn {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 6px;
+  }
+
+  /* CENTER: Half-field pitch */
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .pitch-stage.view-half {
+    grid-column: 2;
+    grid-row: 1;
+    width: min(
+      var(--board-width),
+      calc((100dvh - 150px) * 600 / 760)
+    );
+    aspect-ratio: 600 / 760;
+    height: auto;
+    max-height: none;
+    align-self: center;
+    justify-self: center;
+  }
+
+  /* RIGHT: Animation panel */
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .animation-toolbar:not([hidden]) {
+    grid-column: 3;
+    grid-row: 1;
+    width: 100%;
+    height: 100%;
+    max-height: calc(100dvh - 90px);
+    box-sizing: border-box;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    justify-self: center;
+    margin: 0;
+    padding: 16px;
+    gap: 12px;
+  }
+
+  /* Two-column frame buttons */
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .frame-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .frame-button {
+    min-width: 0;
+    width: 100%;
+    padding: 8px 5px;
+    font-size: 11px;
+  }
+
+  /* Stack animation controls */
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .animation-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .animation-actions button,
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  #animationSpeed {
+    width: 100%;
+  }
+
+}
+
+
+/* =========================================================
+   SMALLER DESKTOP SCREENS
+   ========================================================= */
+
+@media (min-width: 851px) and (max-width: 1100px) {
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical)):has(.animation-toolbar:not([hidden])) {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) 210px;
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: center;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .workspace-toolbar {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .field-size-setting {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .field-size-select {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .view-actions {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 6px;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .view-actions .btn {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Move board actions lower, matching Vertical View */
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .view-actions {
+    margin-top: clamp(300px, 10vh, 120px);
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .pitch-stage.view-half {
+    grid-column: 2;
+    grid-row: 1;
+    width: min(100%, calc((100dvh - 150px) * 600 / 760));
+    aspect-ratio: 600 / 760;
+    justify-self: center;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .animation-toolbar:not([hidden]) {
+    grid-column: 3;
+    grid-row: 1;
+    width: 100%;
+    height: 100%;
+    max-height: calc(100dvh - 90px);
+    box-sizing: border-box;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .frame-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .frame-button {
+    min-width: 0;
+    width: 100%;
+    padding: 7px 4px;
+    font-size: 10px;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .animation-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .animation-actions button,
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  #animationSpeed {
+    width: 100%;
+  }
+
+}
+
+/* =========================================================
+   HALF FIELD — COMPLETE OUTER WHITE BORDER
+   ========================================================= */
+
+.pitch-stage.view-half:not(.vertical)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 5px solid #f9fbfc;
+  border-radius: 5px;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 20;
+}
+
+
+/* =========================================================
+   HALF FIELD — VERTICAL PITCH
+   Home: top half
+   Away: bottom half
+   ========================================================= */
+
+/* Landscape viewing window for half of the vertical pitch.
+   Uses the same footprint as the horizontal full field so the
+   layout (toolbar on top, animation bar underneath) is identical. */
+.pitch-stage.view-half.vertical {
+  width: min(100%, 1100px, calc((100dvh - 215px) * 760 / 600));
+  aspect-ratio: 760 / 600;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  flex: none;            /* never let flexbox squash the height */
+  overflow: hidden;
+  position: relative;
+}
+
+/* Rotated 1100x760 pitch. The window shows ~54.5% of its length:
+   the whole attacking half plus a small strip past the halfway line,
+   exactly like the horizontal half-field view. */
+.pitch-stage.view-half.vertical .pitch {
+  width: 144.7368%;
+  height: 126.6667%;
+  left: -22.3684%;
+  transform: rotate(-90deg);
+  transform-origin: center center;
+}
+
+/* HOME tab: show the bottom half (halfway line near the top). */
+.pitch-stage.view-half-home.vertical .pitch {
+  top: -55%;
+}
+
+/* AWAY tab: show the top half (halfway line near the bottom). */
+.pitch-stage.view-half-away.vertical .pitch {
+  top: 28.3333%;
+}
+
+/* Keep vertical player markers upright, and size them exactly like
+   the horizontal full field (same cqw values as the base rules). */
+.pitch-stage.view-half.vertical .player,
+.pitch-stage.view-half.vertical .ball,
+.pitch-stage.view-half.vertical .cone {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.pitch-stage.view-half.vertical .player {
+  width: 4cqw;
+  height: 4cqw;
+  font-size: 2.2cqw;
+}
+
+.pitch-stage.view-half.vertical .player .player-label {
+  font-size: 1.6cqw;
+}
+
+.pitch-stage.view-half.vertical .ball {
+  width: 2cqw;
+  height: 2cqw;
+}
+
+.pitch-stage.view-half.vertical .cone {
+  width: 1.8cqw;
+  height: 1.8cqw;
+}
+
+/* Keep the outer white border visible. */
+.pitch-stage.view-half.vertical::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 5px solid #f9fbfc;
+  border-radius: 5px;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* With the animation bar visible, size the half-vertical board the same
+   way the horizontal full field is sized (board-width variable). */
+@media (min-width: 851px) {
+  .workspace:has(.pitch-stage.vertical.view-half) {
+    --board-width: min(
+      100%,
+      1100px,
+      calc((100dvh - 215px) * 760 / 600)
+    );
+  }
+
+  .workspace:has(.pitch-stage.vertical.view-half):has(.animation-toolbar:not([hidden]))
+  .pitch-stage.vertical.view-half {
+    width: var(--board-width);
+    aspect-ratio: 760 / 600;
+    height: auto;
+    max-height: none;
+  }
+}
+
+/* =========================================================
+   VERTICAL BOARD — TOOLBAR SPACING
+   Matches the horizontal half-field view: Game Format and
+   Pitch View stay at the top, with a large gap before
+   Undo / Redo / Flip / Reset.
+   ========================================================= */
+
+@media (min-width: 1101px) {
+
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
+  .workspace-toolbar {
+    justify-content: flex-start;
+    align-self: stretch;
+    padding-top: 8px;
+  }
+
+  .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden]))
+  .view-actions {
+    margin-top: clamp(300px, 10vh, 120px);
+  }
+
 }

@@ -291,6 +291,38 @@ function applyFieldSize() {
 }
 
 
+function applyPitchView() {
+
+  pitchStage.classList.remove(
+    'view-half',
+    'view-half-home',
+    'view-half-away',
+    'view-free'
+  );
+
+  if (state.fieldView === 'half') {
+
+    pitchStage.classList.add('view-half');
+
+    if (state.activeTeam === 'home') {
+      pitchStage.classList.add('view-half-home');
+    } else {
+      pitchStage.classList.add('view-half-away');
+    }
+
+  } else if (state.fieldView === 'free') {
+    pitchStage.classList.add('view-free');
+  }
+
+  const fieldViewSelect = document.getElementById('fieldViewSelect');
+
+  if (fieldViewSelect) {
+    fieldViewSelect.value = state.fieldView || 'full';
+  }
+
+}
+
+
 function updateFormationOptions() {
 
   const optionsBySize = {
@@ -584,6 +616,8 @@ let state = {
 
   fieldSize: '11v11',
 
+  fieldView: 'full',
+
   standardsMode: false,
   
   arrowStyle: 'pass',
@@ -594,6 +628,58 @@ let state = {
   animation: null
 
 };
+
+// Keep the floating tool indicator consistent with the six main tools.
+function updatePitchCursor() {
+
+  let cursorImage = 'select.svg';
+
+  // Map internal tool states to their main toolbar tool.
+  if (['add', 'player', 'ball', 'cone'].includes(state.tool)) {
+    cursorImage = 'add.svg';
+  } else if (['arrow', 'draw'].includes(state.tool)) {
+    cursorImage = 'draw.svg';
+  } else if (state.tool === 'eraser') {
+    cursorImage = 'eraser.svg';
+  } else if (state.tool === 'group') {
+    cursorImage = 'groups.svg';
+  } else if (state.tool === 'zones') {
+    cursorImage = 'zones.svg';
+  }
+
+  toolCursorIndicator.src = `images/${cursorImage}`;
+
+}
+
+// Create the floating tool symbol.
+const toolCursorIndicator = document.createElement('img');
+
+toolCursorIndicator.className = 'tool-cursor-indicator';
+
+toolCursorIndicator.alt = '';
+
+document.body.appendChild(toolCursorIndicator);
+
+
+// Make the symbol follow the mouse above the cursor.
+pitch.addEventListener('pointermove', event => {
+
+  if (event.pointerType !== 'mouse') return;
+
+  toolCursorIndicator.style.left = `${event.clientX + 5}px`;
+  toolCursorIndicator.style.top = `${event.clientY - 5}px`;
+
+  toolCursorIndicator.style.display = 'block';
+
+});
+
+
+// Hide the symbol when the mouse leaves the pitch.
+pitch.addEventListener('pointerleave', () => {
+
+  toolCursorIndicator.style.display = 'none';
+
+});
 
 // =========================================================
 // PRESET TACTICAL OVERLAY TOGGLES
@@ -842,6 +928,21 @@ document.getElementById('fieldSizeSelect').addEventListener('change', event => {
 
 });
 
+document.getElementById('fieldViewSelect').addEventListener('change', event => {
+
+  if (isAnimating) {
+    event.target.value = state.fieldView;
+    showToast('Wait for the animation to finish');
+    return;
+  }
+
+  state.fieldView = ['full', 'half', 'free'].includes(event.target.value)
+    ? event.target.value
+    : 'full';
+
+  applyPitchView();
+
+});
 
 function applyGoalkeeperColors() {
   const homeColor = state.goalkeeperColors.home;
@@ -2230,6 +2331,7 @@ function render() {
 
   applyTeamColors();
   applyGoalkeeperColors();
+  updatePitchCursor();
 
   // Trails only exist while an animation is playing.
   if (!isAnimating) {
@@ -2352,6 +2454,8 @@ function render() {
     );
 
   });
+
+  applyPitchView();
 
   //Update the team nd goalkeeper color option visibility.
   updateTeamColorVisibility();
@@ -6157,6 +6261,8 @@ document.querySelectorAll('.tool-button').forEach(button => {
 
     state.tool = button.dataset.tool;
 
+    updatePitchCursor();
+
     // Update the combined Arrow / Draw button.
     const lineArrowToolButton = document.getElementById('lineArrowToolButton');
 
@@ -6259,6 +6365,8 @@ document.querySelectorAll('.team-tab').forEach(button => {
     if (isAnimating) return;
 
     state.activeTeam = button.dataset.team;
+
+    applyPitchView();
 
     document.querySelectorAll('.team-tab').forEach(teamButton => {
       teamButton.classList.toggle(
@@ -6383,6 +6491,13 @@ document.getElementById('resetFieldBtn').addEventListener(
 
     // Reset goes back to a single ball in the centre.
     state.balls = [ createBall(50, 50) ];
+
+    // Remove all cones.
+    state.cones = [];
+
+    // Return to the full-field view.
+    state.fieldView = 'full';
+    applyPitchView();
 
     // New players have new IDs, so start a fresh animation.
     state.animation = null;
@@ -7768,6 +7883,8 @@ document.getElementById('exportBtn').addEventListener(
 initialize();
 
 applyFieldSize();
+
+applyPitchView();
 
 loadSaved();
 
