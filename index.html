@@ -283,6 +283,12 @@
             <span class="shortcut-hint">D</span>
           </button>
 
+          <button class="tool-button" data-tool="text">
+            <span> T </span>
+            Text
+            <span class="shortcut-hint">T</span>
+          </button>
+
           <!-- Remove players and drawings -->
           <button class="tool-button" data-tool="eraser">
             <span>⌫</span>
@@ -637,40 +643,114 @@
 
       <div class="animation-toolbar" id="animationToolbar" hidden>
 
-        <!-- Frame selection buttons are created by JavaScript -->
-        <div class="frame-list" id="frameList"></div>
+        <!-- Frame cards are created by JavaScript -->
+        <div class="frame-list" id="frameList" role="list"
+             aria-label="Animation frames"></div>
 
         <!-- Animation actions -->
         <div class="animation-actions">
 
-          <button class="btn btn-primary" id="addFrameBtn">
-            + Add Frame
-          </button>
+          <!-- Edit the timeline -->
+          <div class="action-group edit-group" role="group"
+               aria-label="Edit frames">
 
-          <button class="btn" id="deleteFrameBtn">
-            Delete Frame
-          </button>
+            <button class="btn btn-primary" id="addFrameBtn" type="button"
+                    title="Add a new frame at the end">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none"
+                   stroke="currentColor" stroke-width="1.8"
+                   stroke-linecap="round" aria-hidden="true">
+                <path d="M8 3v10M3 8h10"/>
+              </svg>
+              <span class="btn-label">Add Frame</span>
+            </button>
 
-          <button class="btn" id="playNextFrameBtn">
-            ▶ Play Frame
-          </button>
+            <button class="btn" id="duplicateFrameBtn" type="button"
+                    title="Duplicate this frame (Ctrl/⌘ + D)">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none"
+                   stroke="currentColor" stroke-width="1.6"
+                   stroke-linecap="round" stroke-linejoin="round"
+                   aria-hidden="true">
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/>
+                <path d="M10.5 3.5v-.2A1.8 1.8 0 0 0 8.7 1.5H3.8A1.8 1.8 0 0 0 2 3.3v4.9a1.8 1.8 0 0 0 1.8 1.8h.2"/>
+              </svg>
+              <span class="btn-label">Duplicate</span>
+            </button>
 
-          <button class="btn btn-primary" id="playFullAnimationBtn">
-            ▶ Play Full Animation
-          </button>
+            <button class="btn btn-danger-soft" id="deleteFrameBtn"
+                    type="button" title="Delete this frame (Del)">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none"
+                   stroke="currentColor" stroke-width="1.6"
+                   stroke-linecap="round" stroke-linejoin="round"
+                   aria-hidden="true">
+                <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8"/>
+              </svg>
+              <span class="btn-label">Delete</span>
+            </button>
 
-          <label for="animationSpeed" class="animation-speed-label">
-            Speed
-          </label>
+            <span class="action-divider" aria-hidden="true"></span>
 
-          <select id="animationSpeed" class="select-control">
-            <option value="0.25">0.25x</option>
-            <option value="0.5">0.5×</option>
-            <option value="0.75">0.75x</option>
-            <option value="1" selected>1×</option>
-            <option value="1.5">1.5x</option>
-            <option value="2">2×</option>
-          </select>
+            <button class="btn icon-btn" id="moveFrameLeftBtn" type="button"
+                    title="Move frame earlier (Alt + ←)"
+                    aria-label="Move frame earlier">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none"
+                   stroke="currentColor" stroke-width="1.8"
+                   stroke-linecap="round" stroke-linejoin="round"
+                   aria-hidden="true">
+                <path d="M10 3.5 5.5 8l4.5 4.5"/>
+              </svg>
+            </button>
+
+            <button class="btn icon-btn" id="moveFrameRightBtn" type="button"
+                    title="Move frame later (Alt + →)"
+                    aria-label="Move frame later">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none"
+                   stroke="currentColor" stroke-width="1.8"
+                   stroke-linecap="round" stroke-linejoin="round"
+                   aria-hidden="true">
+                <path d="M6 3.5 10.5 8 6 12.5"/>
+              </svg>
+            </button>
+
+          </div>
+
+          <!-- Playback -->
+          <div class="action-group play-group" role="group"
+               aria-label="Playback">
+
+            <button class="btn" id="playNextFrameBtn" type="button">
+              <svg viewBox="0 0 16 16" width="14" height="14"
+                   fill="currentColor" aria-hidden="true">
+                <path d="M4.5 3v10l8-5z"/>
+              </svg>
+              <span class="btn-label">Play Frame</span>
+            </button>
+
+            <button class="btn btn-primary" id="playFullAnimationBtn"
+                    type="button">
+              <svg viewBox="0 0 16 16" width="14" height="14"
+                   fill="currentColor" aria-hidden="true">
+                <path d="M1.5 3v10l6-5zM8.5 3v10l6-5z"/>
+              </svg>
+              <span class="btn-label">Play Full Animation</span>
+            </button>
+
+          </div>
+
+          <!-- Playback speed -->
+          <div class="timeline-speed">
+            <label for="animationSpeed" class="animation-speed-label">
+              Speed
+            </label>
+
+            <select id="animationSpeed" class="select-control">
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="0.75">0.75×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select>
+          </div>
 
         </div>
 
@@ -724,6 +804,111 @@
             </button>
 
           </div>
+
+        </div>
+
+        <div id="textToolOptions" hidden>
+
+          <p id="textToolHint" class="text-tool-hint">
+            Click the board to add text.
+          </p>
+
+          <label class="field-label" for="textContent">
+            Text
+          </label>
+          <textarea
+            class="text-control"
+            id="textContent"
+            rows="2"
+            maxlength="200"
+            placeholder="Select or add text first"
+            disabled
+          ></textarea>
+
+          <label class="field-label" for="textFontFamily">
+            Font
+          </label>
+          <select class="select-control" id="textFontFamily">
+            <option value="sans">DM Sans</option>
+            <option value="display">Manrope</option>
+            <option value="serif">Georgia</option>
+            <option value="mono">Courier</option>
+          </select>
+
+          <label class="field-label" for="textColor">
+            Text Color
+          </label>
+          <input
+            class="color-control"
+            type="color"
+            id="textColor"
+            value="#ffffff"
+          >
+
+          <label class="field-label" for="textFontSize">
+            Font Size
+            <span class="text-value" id="textFontSizeValue">20</span>
+          </label>
+          <input
+            class="text-range"
+            type="range"
+            id="textFontSize"
+            min="10"
+            max="96"
+            value="20"
+          >
+
+          <label class="field-label" for="textRotation">
+            Rotation
+            <span class="text-value" id="textRotationValue">0°</span>
+          </label>
+          <input
+            class="text-range"
+            type="range"
+            id="textRotation"
+            min="-180"
+            max="180"
+            value="0"
+            disabled
+          >
+
+          <div class="text-button-row">
+            <button type="button" class="wide-button" id="textRotateLeft" disabled>↺ 90°</button>
+            <button type="button" class="wide-button" id="textRotateRight" disabled>↻ 90°</button>
+            <button type="button" class="wide-button" id="textRotateReset" disabled>Reset</button>
+          </div>
+
+          <label class="switch-row" for="textBold">
+            <span>Bold</span>
+            <span class="switch">
+              <input type="checkbox" id="textBold" checked>
+              <span class="switch-slider"></span>
+            </span>
+          </label>
+
+          <label class="switch-row" for="textItalic">
+            <span>Italic</span>
+            <span class="switch">
+              <input type="checkbox" id="textItalic">
+              <span class="switch-slider"></span>
+            </span>
+          </label>
+
+          <label class="switch-row" for="textOutline">
+            <span>Outline for contrast</span>
+            <span class="switch">
+              <input type="checkbox" id="textOutline" checked>
+              <span class="switch-slider"></span>
+            </span>
+          </label>
+
+          <button
+            class="wide-button danger-button"
+            id="deleteTextBtn"
+            type="button"
+            disabled>
+            Delete text
+          </button>
 
         </div>
 

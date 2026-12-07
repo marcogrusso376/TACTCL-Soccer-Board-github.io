@@ -2917,3 +2917,805 @@ button {
   }
 
 }
+
+/* =========================================================
+   TEXT TOOL PANEL
+   ========================================================= */
+
+.text-tool-hint {
+  margin: 0 0 4px;
+  color: #aab4c3;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+#textContent {
+  display: block;
+  resize: vertical;
+  min-height: 52px;
+  max-height: 160px;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+#textContent:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.text-value {
+  float: right;
+  color: #dce4ed;
+  font-weight: 600;
+}
+
+.text-range {
+  width: 100%;
+  margin: 0;
+  accent-color: #e4b84c;
+  cursor: pointer;
+}
+
+.text-range:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.text-button-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+}
+
+.text-button-row .wide-button {
+  margin-top: 8px;
+  padding: 8px 4px;
+}
+
+#textToolOptions .wide-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+
+/* =========================================================
+   ANIMATION TIMELINE — PROFESSIONAL REDESIGN
+   Frame cards with previews, drag-to-reorder, duplicate,
+   rename, and a grouped action bar. Works in the bottom bar
+   and in the side panel layouts (container queries below).
+   ========================================================= */
+
+.animation-toolbar {
+  container-type: inline-size;
+  container-name: timeline;
+  gap: 12px;
+  border-color: #dde3ec;
+  box-shadow: 0 1px 2px rgba(20, 27, 46, 0.05),
+              0 6px 20px rgba(20, 27, 46, 0.06);
+}
+
+/* ---------- Header ---------- */
+
+.timeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.timeline-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.timeline-label {
+  color: #141b2e;
+  font-family: 'Manrope', 'DM Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.timeline-count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef1f6;
+  color: #5b6779;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.timeline-speed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.timeline-speed .animation-speed-label {
+  margin-left: 0;
+}
+
+/* The side-panel layouts force this select to 100% width. */
+.timeline-speed #animationSpeed {
+  width: auto !important;
+  min-width: 72px;
+}
+
+/* ---------- Frame strip ---------- */
+
+.animation-toolbar .frame-list {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 6px 4px 10px;
+  margin: -6px -4px 0;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #c7cfdb transparent;
+}
+
+.frame-list::-webkit-scrollbar {
+  height: 8px;
+}
+
+.frame-list::-webkit-scrollbar-thumb {
+  background: #c7cfdb;
+  border-radius: 8px;
+}
+
+.frame-card {
+  position: relative;
+  display: flex;
+  flex: 0 0 148px;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 6px;
+  border: 1.5px solid #e0e5ee;
+  border-radius: 11px;
+  background: #f7f9fc;
+  color: #253247;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease,
+              background 0.15s ease, transform 0.15s ease,
+              opacity 0.15s ease;
+}
+
+.frame-card:active {
+  cursor: grabbing;
+}
+
+.frame-card:hover {
+  border-color: #c8bff0;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(20, 27, 46, 0.1);
+  transform: translateY(-1px);
+}
+
+.frame-card:focus-visible {
+  box-shadow: 0 0 0 3px rgba(131, 108, 225, 0.4);
+}
+
+.frame-card.active {
+  border-color: var(--blue);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(131, 108, 225, 0.22),
+              0 6px 16px rgba(20, 27, 46, 0.12);
+}
+
+.frame-card.dragging {
+  opacity: 0.4;
+  transform: scale(0.96);
+}
+
+/* Drop position marker */
+.frame-card.drop-before::before,
+.frame-card.drop-after::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--blue);
+  box-shadow: 0 0 0 2px rgba(131, 108, 225, 0.25);
+  pointer-events: none;
+}
+
+.frame-card.drop-before::before {
+  left: -7px;
+}
+
+.frame-card.drop-after::after {
+  right: -7px;
+}
+
+/* Playback progress */
+.frame-list.is-playing .frame-card {
+  cursor: default;
+  transform: none;
+}
+
+.frame-list.is-playing .frame-card.active:not(.playing) {
+  border-color: #e0e5ee;
+  background: #f7f9fc;
+  box-shadow: none;
+}
+
+.frame-card.playing {
+  border-color: var(--green);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(40, 121, 78, 0.22),
+              0 6px 16px rgba(20, 27, 46, 0.12);
+}
+
+/* Preview */
+.frame-thumb {
+  width: 100%;
+  aspect-ratio: 100 / 64;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #2d8054;
+  box-shadow: inset 0 0 0 1px rgba(20, 27, 46, 0.12);
+  pointer-events: none;
+}
+
+.frame-thumb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Number and name */
+.frame-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0 2px 1px;
+}
+
+.frame-index {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #e8e4fa;
+  color: #4936b5;
+  font-size: 11px;
+  font-weight: 700;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.frame-card.active .frame-index {
+  background: var(--blue);
+  color: #ffffff;
+}
+
+.frame-card.playing .frame-index {
+  background: var(--green);
+  color: #ffffff;
+}
+
+.frame-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.frame-name-input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+  border: 1.5px solid var(--blue);
+  border-radius: 6px;
+  background: #ffffff;
+  color: #141b2e;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(131, 108, 225, 0.2);
+}
+
+/* Hover actions */
+.frame-actions {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.frame-card:hover .frame-actions,
+.frame-card:focus-within .frame-actions {
+  opacity: 1;
+  transform: none;
+}
+
+.frame-list.is-playing .frame-actions {
+  display: none;
+}
+
+@media (hover: none) {
+
+  .frame-actions {
+    opacity: 1;
+    transform: none;
+  }
+
+}
+
+.frame-action {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(20, 27, 46, 0.78);
+  color: #ffffff;
+  backdrop-filter: blur(4px);
+  transition: background 0.15s ease;
+}
+
+.frame-action:hover:not(:disabled) {
+  background: var(--blue);
+}
+
+.frame-action-danger:hover:not(:disabled) {
+  background: #d64545;
+}
+
+.frame-action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* "+" card at the end of the strip */
+.frame-add-card {
+  display: flex;
+  flex: 0 0 148px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 96px;
+  padding: 8px;
+  border: 1.5px dashed #bcc5d3;
+  border-radius: 11px;
+  background: transparent;
+  color: #5b6779;
+  font-size: 12px;
+  font-weight: 600;
+  transition: border-color 0.15s ease, color 0.15s ease,
+              background 0.15s ease;
+}
+
+.frame-add-card:hover:not(:disabled) {
+  border-color: var(--blue);
+  background: rgba(131, 108, 225, 0.07);
+  color: #4936b5;
+}
+
+.frame-add-card:focus-visible {
+  outline: 3px solid rgba(131, 108, 225, 0.4);
+  outline-offset: 2px;
+}
+
+.frame-add-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.frame-empty {
+  align-self: center;
+  margin: 0;
+  padding: 0 6px;
+  color: #7c8797;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ---------- Action bar ---------- */
+
+.animation-toolbar .animation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-top: 12px;
+  border-top: 1px solid #edf0f5;
+}
+
+.action-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.action-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 2px;
+  background: #dde3ec;
+}
+
+.animation-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid #d8dde5;
+  border-radius: 8px;
+  background: #f4f6fa;
+  color: #253247;
+  white-space: nowrap;
+}
+
+.animation-actions .btn svg {
+  flex-shrink: 0;
+}
+
+.animation-actions .btn:hover:not(:disabled) {
+  border-color: #c3cad6;
+  background: #e9edf4;
+}
+
+.animation-actions .btn:focus-visible {
+  outline: 3px solid rgba(131, 108, 225, 0.4);
+  outline-offset: 1px;
+}
+
+.animation-actions .btn-primary {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #141b2e;
+}
+
+.animation-actions .btn-primary:hover:not(:disabled) {
+  border-color: #7459d8;
+  background: #7459d8;
+  color: #ffffff;
+}
+
+.animation-actions .btn-danger-soft:hover:not(:disabled) {
+  border-color: #f0b3b3;
+  background: #fdeeee;
+  color: #b42318;
+}
+
+.animation-actions .icon-btn {
+  width: 34px;
+  padding: 0;
+}
+
+.animation-actions .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- Compact layout (side panel or small screens) ---------- */
+
+@container timeline (max-width: 460px) {
+
+  .timeline-header {
+    flex-wrap: wrap;
+  }
+
+  .animation-toolbar .animation-actions {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .animation-actions .edit-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .animation-actions .edit-group #addFrameBtn {
+    grid-column: 1 / -1;
+  }
+
+  .animation-actions .action-divider {
+    display: none;
+  }
+
+  .animation-actions .play-group {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .animation-actions .btn,
+  .animation-actions .icon-btn {
+    width: 100%;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  /* Frame cards become a tidy two-column grid. */
+  .animation-toolbar .frame-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 4px 2px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    max-height: 46vh;
+  }
+
+  .frame-card,
+  .frame-add-card {
+    flex: none;
+  }
+
+  .frame-empty {
+    grid-column: 1 / -1;
+  }
+
+}
+
+
+/* =========================================================
+   TIMELINE — COMPACT HEIGHT
+   Keeps the bar about as tall as the original single-row
+   version so the pitch is not squeezed.
+   ========================================================= */
+
+.timeline-header {
+  display: none;
+}
+
+.animation-toolbar .frame-list {
+  gap: 8px;
+  padding: 4px 4px 5px;
+  margin: -4px -4px 0;
+}
+
+.frame-list::-webkit-scrollbar {
+  height: 6px;
+}
+
+.frame-card {
+  flex: 0 0 168px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 9px;
+}
+
+.frame-thumb {
+  flex: 0 0 58px;
+  width: 58px;
+  border-radius: 5px;
+}
+
+.frame-meta {
+  flex: 1;
+  padding: 0;
+}
+
+.frame-actions,
+.frame-card:hover .frame-actions,
+.frame-card:focus-within .frame-actions {
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+}
+
+.frame-action {
+  width: 22px;
+  height: 22px;
+}
+
+.frame-add-card {
+  flex: 0 0 auto;
+  flex-direction: row;
+  gap: 6px;
+  min-height: 0;
+  padding: 0 14px;
+  border-radius: 9px;
+}
+
+.animation-toolbar .animation-actions {
+  gap: 8px 12px;
+  padding-top: 0;
+  border-top: 0;
+  justify-content: flex-start;
+}
+
+.animation-actions .btn {
+  height: 32px;
+  padding: 0 11px;
+  gap: 6px;
+}
+
+.animation-actions .icon-btn {
+  width: 32px;
+  padding: 0;
+}
+
+.timeline-speed {
+  margin-left: auto;
+}
+
+/* Medium widths: icon-only Duplicate and Delete so everything stays on one row. */
+@container timeline (min-width: 461px) and (max-width: 960px) {
+
+  .edit-group .btn:not(#addFrameBtn) {
+    width: 32px;
+    padding: 0;
+  }
+
+  .edit-group .btn:not(#addFrameBtn) .btn-label {
+    display: none;
+  }
+
+}
+
+/* Side panel / narrow: taller cards are fine there, so stack them. */
+@container timeline (max-width: 460px) {
+
+  .frame-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    padding: 6px;
+  }
+
+  .frame-thumb {
+    flex: none;
+    width: 100%;
+  }
+
+  .frame-meta {
+    flex: none;
+    padding: 0 2px 1px;
+  }
+
+  .frame-actions,
+  .frame-card:hover .frame-actions,
+  .frame-card:focus-within .frame-actions {
+    top: 11px;
+    right: 11px;
+    transform: none;
+  }
+
+  .frame-add-card {
+    flex-direction: column;
+    padding: 8px;
+    min-height: 96px;
+  }
+
+  .timeline-speed {
+    margin-left: 0;
+    justify-content: space-between;
+  }
+
+}
+
+/* Final height trim: match the original bar height. */
+.animation-toolbar .frame-list {
+  padding: 2px 4px 3px;
+  margin: -2px -4px 0;
+}
+
+.frame-card {
+  flex-basis: 156px;
+  padding: 3px;
+  gap: 7px;
+}
+
+.frame-thumb {
+  flex-basis: 48px;
+  width: 48px;
+}
+
+.frame-index {
+  min-width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+
+@container timeline (max-width: 460px) {
+
+  .frame-card {
+    flex-basis: auto;
+    padding: 6px;
+    gap: 7px;
+  }
+
+  .frame-thumb {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .frame-index {
+    min-width: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+
+}
+
+/* Last few pixels: match the original bar height exactly. */
+.animation-toolbar .frame-list {
+  padding: 1px 4px 2px;
+  margin: -1px -4px 0;
+}
+
+.frame-thumb {
+  flex-basis: 46px;
+  width: 46px;
+}
+
+.animation-actions .btn {
+  height: 30px;
+}
+
+.animation-actions .icon-btn {
+  width: 30px;
+}
+
+.edit-group .btn:not(#addFrameBtn) {
+  min-width: 0;
+}
+
+@container timeline (max-width: 460px) {
+
+  .frame-thumb {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .animation-actions .btn {
+    height: 34px;
+  }
+
+  .animation-actions .icon-btn {
+    width: 100%;
+  }
+
+}
+
+.frame-card {
+  padding: 2px;
+}
+
+@container timeline (max-width: 460px) {
+
+  .frame-card {
+    padding: 6px;
+  }
+
+}

@@ -639,6 +639,8 @@ function updatePitchCursor() {
     cursorImage = 'add.svg';
   } else if (['arrow', 'draw'].includes(state.tool)) {
     cursorImage = 'draw.svg';
+  } else if (state.tool === 'text') {
+  cursorImage = 'text.svg';
   } else if (state.tool === 'eraser') {
     cursorImage = 'eraser.svg';
   } else if (state.tool === 'group') {
@@ -760,6 +762,22 @@ let dribblePath = [];
 let drawStart = null;
 
 let selectedCurveIndex = null;
+
+// Text tool state.
+// selectedTextIndex points at an entry in state.drawings.
+let selectedTextIndex = null;
+let textDrag = null;
+let textEditUndoTaken = false;
+
+// Style used for the next text that is added to the board.
+const textDefaults = {
+  color: '#ffffff',
+  fontSize: 20,
+  fontFamily: 'sans',
+  bold: true,
+  italic: false,
+  outline: true
+};
 
 let curveHandleDrag = false;
 
@@ -966,7 +984,7 @@ function updateGoalkeeperColorVisibility() {
 
 /* =========================================================
    4. ANIMATION FRAME SYSTEM
-   Supports up to five frames, frame deletion,
+   Supports up to 20 frames, reordering, duplication, deletion,
    individual playback, and full animation playback.
    ========================================================= */
 
@@ -1293,6 +1311,329 @@ function removeBallFromAnimationFrames(ballId) {
 }
 
 
+/* ---------------------------------------------------------
+   TIMELINE (frame cards, reorder, duplicate, rename)
+   --------------------------------------------------------- */
+
+const MAX_FRAME_NAME_LENGTH = 24;
+
+const FRAME_ICONS = {
+
+  plus:
+    '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
+    'aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>',
+
+  duplicate:
+    '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" ' +
+    'stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/>' +
+    '<path d="M10.5 3.5v-.2A1.8 1.8 0 0 0 8.7 1.5H3.8A1.8 1.8 0 0 0 2 3.3v4.9a1.8 1.8 0 0 0 1.8 1.8h.2"/>' +
+    '</svg>',
+
+  trash:
+    '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" ' +
+    'stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8"/></svg>'
+
+};
+
+const frameCountEl = document.getElementById('frameCount');
+const duplicateFrameBtn = document.getElementById('duplicateFrameBtn');
+const moveFrameLeftBtn = document.getElementById('moveFrameLeftBtn');
+const moveFrameRightBtn = document.getElementById('moveFrameRightBtn');
+
+let lastTimelineSignature = null;
+let lastTimelineActiveFrame = -1;
+let frameDragIndex = null;
+
+
+// Name shown on a card: the custom name, or "Frame N".
+function getFrameLabel(frame, index) {
+
+  const name = typeof frame?.name === 'string' ? frame.name.trim() : '';
+
+  return name || `Frame ${index + 1}`;
+
+}
+
+
+function safeHexColor(value, fallback) {
+
+  return /^#[0-9a-f]{6}$/i.test(value || '') ? value : fallback;
+
+}
+
+
+// Which frame is being played toward (or -1).
+function getPlayingFrameIndex() {
+
+  try {
+
+    return isAnimating && Number.isInteger(animationTargetIndex)
+      ? animationTargetIndex
+      : -1;
+
+  } catch (error) {
+
+    return -1;
+
+  }
+
+}
+
+
+// A small top-down picture of one frame (pitch, players and balls).
+function buildFrameThumbnail(frame) {
+
+  const playersById = new Map(
+    state.players.map(player => [player.id, player])
+  );
+
+  const showMarkings = state.fieldView !== 'free';
+
+  let svg =
+    '<svg viewBox="0 0 100 64" preserveAspectRatio="none" ' +
+    'aria-hidden="true" focusable="false">' +
+    '<rect width="100" height="64" fill="#2d8054"/>';
+
+  if (showMarkings) {
+
+    for (let i = 1; i < 10; i += 2) {
+      svg += `<rect x="${i * 10}" width="10" height="64" fill="#ffffff" opacity="0.045"/>`;
+    }
+
+    svg +=
+      '<g fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.6">' +
+      '<rect x="2" y="2" width="96" height="60"/>' +
+      '<path d="M50 2v60"/>' +
+      '<circle cx="50" cy="32" r="8"/>' +
+      '<rect x="2" y="14.5" width="15" height="35"/>' +
+      '<rect x="83" y="14.5" width="15" height="35"/>' +
+      '<rect x="2" y="24" width="5" height="16"/>' +
+      '<rect x="93" y="24" width="5" height="16"/>' +
+      '</g>' +
+      '<circle cx="50" cy="32" r="0.9" fill="#ffffff" fill-opacity="0.8"/>';
+
+  }
+
+  (frame.positions || []).forEach(position => {
+
+    const player = playersById.get(position.id);
+
+    if (!player) return;
+
+    const isKeeper = player.role === 'goalkeeper';
+
+    const fill = isKeeper
+      ? safeHexColor(state.goalkeeperColors?.[player.team], '#e9c840')
+      : safeHexColor(
+          state.teamColors?.[player.team],
+          player.team === 'away' ? '#ef0808' : '#265ebd'
+        );
+
+    const cx = Number(position.x).toFixed(2);
+    const cy = (Number(position.y) * 64 / 100).toFixed(2);
+
+    svg += `<circle cx="${cx}" cy="${cy}" r="2.7" fill="${fill}" stroke="#ffffff" stroke-width="0.7"/>`;
+
+  });
+
+  (frame.balls || []).forEach(ball => {
+
+    const cx = Number(ball.x).toFixed(2);
+    const cy = (Number(ball.y) * 64 / 100).toFixed(2);
+
+    svg += `<circle cx="${cx}" cy="${cy}" r="1.9" fill="#ffffff" stroke="#141b2e" stroke-width="0.6"/>`;
+
+  });
+
+  return svg + '</svg>';
+
+}
+
+
+// A quick fingerprint so the timeline is only rebuilt when it changed.
+function getTimelineSignature(frames, activeFrame) {
+
+  const frameParts = frames.map(frame => {
+
+    const players = (frame.positions || [])
+      .map(p => `${p.id}:${Math.round(p.x * 10)}:${Math.round(p.y * 10)}`)
+      .join(',');
+
+    const balls = (frame.balls || [])
+      .map(b => `${b.id}:${Math.round(b.x * 10)}:${Math.round(b.y * 10)}`)
+      .join(',');
+
+    return `${frame.name || ''}|${players}|${balls}`;
+
+  });
+
+  return JSON.stringify([
+    frameParts,
+    activeFrame,
+    isAnimating,
+    getPlayingFrameIndex(),
+    state.teamColors,
+    state.goalkeeperColors,
+    state.fieldView,
+    state.players.map(p => `${p.id}${p.team}${p.role}`).join()
+  ]);
+
+}
+
+
+function rebuildFrameList(frames, activeFrame) {
+
+  const signature = getTimelineSignature(frames, activeFrame);
+
+  if (signature === lastTimelineSignature) return;
+
+  lastTimelineSignature = signature;
+
+  // Remember scroll position and keyboard focus across the rebuild.
+  const scrollLeft = frameList.scrollLeft;
+  const scrollTop = frameList.scrollTop;
+  const hadFocus = frameList.contains(document.activeElement) &&
+    document.activeElement?.classList?.contains('frame-card');
+
+  const playingIndex = getPlayingFrameIndex();
+  const atMax = frames.length >= MAX_ANIMATION_FRAMES;
+
+  frameList.innerHTML = '';
+  frameList.classList.toggle('is-playing', isAnimating);
+
+  if (frames.length === 0) {
+
+    const message = document.createElement('p');
+
+    message.className = 'frame-empty';
+
+    message.textContent =
+      'No frames yet. Add a frame to start building an animation.';
+
+    frameList.appendChild(message);
+
+  }
+
+  frames.forEach((frame, index) => {
+
+    const card = document.createElement('div');
+
+    card.className = 'frame-card';
+    card.setAttribute('role', 'listitem');
+    card.tabIndex = 0;
+    card.draggable = !isAnimating;
+    card.dataset.index = String(index);
+
+    card.classList.toggle('active', index === activeFrame);
+    card.classList.toggle('playing', index === playingIndex);
+
+    card.setAttribute(
+      'aria-current',
+      index === activeFrame ? 'true' : 'false'
+    );
+
+    const label = getFrameLabel(frame, index);
+
+    card.setAttribute('aria-label', label);
+
+    card.innerHTML = `
+      <div class="frame-thumb">${buildFrameThumbnail(frame)}</div>
+
+      <div class="frame-meta">
+        <span class="frame-index">${index + 1}</span>
+        <span class="frame-name" title="Double-click to rename">${escapeHtml(label)}</span>
+      </div>
+    `;
+
+    card.addEventListener('click', event => {
+
+      if (event.target.closest('.frame-name-input')) return;
+
+      selectFrame(index);
+
+    });
+
+    card.addEventListener('dblclick', event => {
+
+      if (isAnimating) return;
+
+      beginRenameFrame(index);
+
+    });
+
+    card.addEventListener('keydown', event => onFrameCardKeydown(event, index));
+
+    card.addEventListener('dragstart', event => {
+
+      if (isAnimating) {
+        event.preventDefault();
+        return;
+      }
+
+      frameDragIndex = index;
+
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(index));
+
+      // Style after the browser has taken its drag image.
+      requestAnimationFrame(() => card.classList.add('dragging'));
+
+    });
+
+    card.addEventListener('dragend', clearFrameDragState);
+
+    frameList.appendChild(card);
+
+  });
+
+  // Dashed "+" card at the end of the strip.
+  if (!atMax) {
+
+    const addCard = document.createElement('button');
+
+    addCard.type = 'button';
+    addCard.className = 'frame-add-card';
+    addCard.disabled = isAnimating;
+    addCard.setAttribute('aria-label', 'Add frame');
+
+    addCard.innerHTML = `${FRAME_ICONS.plus}<span>Add frame</span>`;
+
+    addCard.addEventListener('click', addFrame);
+
+    frameList.appendChild(addCard);
+
+  }
+
+  frameList.scrollLeft = scrollLeft;
+  frameList.scrollTop = scrollTop;
+
+  // Bring a newly selected frame into view.
+  if (activeFrame !== lastTimelineActiveFrame) {
+
+    frameList.children[activeFrame]?.scrollIntoView?.({
+      block: 'nearest',
+      inline: 'nearest'
+    });
+
+  }
+
+  lastTimelineActiveFrame = activeFrame;
+
+  if (hadFocus) {
+
+    frameList.querySelector('.frame-card.active')
+      ?.focus({ preventScroll: true });
+
+  }
+
+}
+
+
 // Update the animation timeline and buttons.
 
 function updateAnimationControls() {
@@ -1314,76 +1655,37 @@ function updateAnimationControls() {
     ? state.animation.activeFrame
     : -1;
 
+  const atMax = frames.length >= MAX_ANIMATION_FRAMES;
 
-  // Rebuild the frame selection buttons.
+  if (frameCountEl) {
 
-  frameList.innerHTML = '';
-
-  if (frames.length === 0) {
-
-    const message = document.createElement('span');
-
-    message.textContent = 'No frames created yet.';
-
-    message.style.fontSize = '12px';
-
-    message.style.color = '#8994a2';
-
-    frameList.appendChild(message);
+    frameCountEl.textContent =
+      frames.length === 1 ? '1 frame' : `${frames.length} frames`;
 
   }
 
-
-  frames.forEach((frame, index) => {
-
-    const button = document.createElement('button');
-
-    button.type = 'button';
-
-    button.className = 'frame-button';
-
-    button.textContent = `Frame ${index + 1}`;
-
-    button.classList.toggle(
-      'active',
-      index === activeFrame
-    );
-
-    button.disabled = isAnimating;
-
-    button.addEventListener('click', () => {
-
-      if (isAnimating) return;
-
-      saveActiveFrame();
-
-      applyAnimationFrame(index);
-
-      render();
-
-      showToast(`Frame ${index + 1} loaded`);
-
-    });
-
-    frameList.appendChild(button);
-
-  });
+  rebuildFrameList(frames, activeFrame);
 
 
   // Add Frame button.
 
   if (addFrameBtn) {
 
-    addFrameBtn.disabled =
-      isAnimating || frames.length >= MAX_ANIMATION_FRAMES;
+    addFrameBtn.disabled = isAnimating || atMax;
 
-    addFrameBtn.textContent =
-      frames.length >= MAX_ANIMATION_FRAMES
-        ? 'Maximum Frames Reached'
-        : '+ Add Frame';
+    const label = addFrameBtn.querySelector('.btn-label');
+
+    if (label) label.textContent = atMax ? 'Max Frames' : 'Add Frame';
 
   }
 
+  // Duplicate Frame button.
+
+  if (duplicateFrameBtn) {
+
+    duplicateFrameBtn.disabled = isAnimating || !hasAnimation || atMax;
+
+  }
 
   // Delete Frame button.
 
@@ -1394,6 +1696,21 @@ function updateAnimationControls() {
 
   }
 
+  // Move Earlier / Later buttons.
+
+  if (moveFrameLeftBtn) {
+
+    moveFrameLeftBtn.disabled =
+      isAnimating || !hasAnimation || activeFrame <= 0;
+
+  }
+
+  if (moveFrameRightBtn) {
+
+    moveFrameRightBtn.disabled =
+      isAnimating || !hasAnimation || activeFrame >= frames.length - 1;
+
+  }
 
   // Play Next Frame button.
 
@@ -1405,7 +1722,6 @@ function updateAnimationControls() {
       activeFrame >= frames.length - 1;
 
   }
-
 
   // Play Full Animation button.
 
@@ -1419,123 +1735,574 @@ function updateAnimationControls() {
 }
 
 
-// Create a new frame based on the currently selected frame.
+// Mark which card is currently being played toward.
+function highlightPlayingFrame(index) {
 
-if (addFrameBtn) {
+  if (!frameList) return;
 
-  addFrameBtn.addEventListener('click', () => {
+  frameList.classList.add('is-playing');
 
-    if (isAnimating) return;
+  frameList.querySelectorAll('.frame-card').forEach((card, i) => {
 
-    if (state.animation) {
+    card.classList.toggle('playing', i === index);
 
-      saveActiveFrame();
+  });
 
-      if (
-        state.animation.frames.length >= MAX_ANIMATION_FRAMES
-      ) {
+  frameList.children[index]?.scrollIntoView?.({
+    block: 'nearest',
+    inline: 'nearest',
+    behavior: 'smooth'
+  });
 
-        showToast('You can only have five frames');
+}
 
-        return;
 
-      }
+/* ---------- Frame operations ---------- */
 
-      snapshot();
+// Curve handles are stored as absolute points, so they only make sense
+// for the frame that comes before them. Whenever a frame gets a new
+// neighbour, forget its stale handles (they are rebuilt automatically).
+function refreshTransitionCurves(framesBefore, keep) {
 
-      const currentFrame = state.animation.frames[
-        state.animation.activeFrame
-      ];
+  const previousOf = new Map();
 
-      const newFrame = deepCopy(currentFrame);
+  framesBefore.forEach((frame, i) => {
+    previousOf.set(frame, i > 0 ? framesBefore[i - 1] : null);
+  });
 
-      // A new frame creates a new ball-movement transition.
-      newFrame.curvedPassPaths = {};
-      newFrame.curveBallMovementEnabled = false;
-      newFrame.curvedPlayerPaths = {};
-      newFrame.curvedPlayerIds = [];
+  state.animation.frames.forEach((frame, i) => {
 
-      state.animation.frames.push(newFrame);
+    if (keep && keep.has(frame)) return;
 
-      state.animation.activeFrame =
-        state.animation.frames.length - 1;
+    const previous = i > 0 ? state.animation.frames[i - 1] : null;
 
-    } else {
+    if (!previousOf.has(frame) || previousOf.get(frame) !== previous) {
 
-      snapshot();
-
-      const firstFrame = captureFrame();
-
-      const secondFrame = deepCopy(firstFrame);
-
-      state.animation = {
-
-        frames: [
-          firstFrame,
-          secondFrame
-        ],
-
-        activeFrame: 1
-
-      };
+      frame.curvedPassPaths = {};
+      frame.curvedPlayerPaths = {};
 
     }
-
-    render();
-
-    showToast(
-      `Frame ${state.animation.activeFrame + 1} created`
-    );
 
   });
 
 }
 
 
-// Delete the currently selected frame.
+// Run one timeline edit with undo support.
+// mutate(frames) edits the array and may return:
+//   { active: frameToSelect, keep: Set of frames, message: 'Toast text' }
+function editFrames(mutate) {
 
-if (deleteFrameBtn) {
+  if (!state.animation || isAnimating) return false;
 
-  deleteFrameBtn.addEventListener('click', () => {
+  saveActiveFrame();
 
-    if (!state.animation || isAnimating) return;
+  snapshot();
 
-    if (state.animation.frames.length === 0) return;
+  const animation = state.animation;
+
+  const before = animation.frames.slice();
+
+  const currentFrame = animation.frames[animation.activeFrame];
+
+  const result = mutate(animation.frames) || {};
+
+  if (animation.frames.length === 0) {
+
+    state.animation = null;
+
+    render();
+
+    showToast('Animation deleted');
+
+    return true;
+
+  }
+
+  let nextIndex = animation.frames.indexOf(result.active || currentFrame);
+
+  if (nextIndex < 0) {
+    nextIndex = Math.min(animation.activeFrame, animation.frames.length - 1);
+  }
+
+  refreshTransitionCurves(before, result.keep);
+
+  applyAnimationFrame(nextIndex);
+
+  render();
+
+  if (result.message) showToast(result.message);
+
+  return true;
+
+}
+
+
+function selectFrame(index) {
+
+  if (isAnimating || !state.animation) return;
+
+  if (index === state.animation.activeFrame) return;
+
+  if (index < 0 || index >= state.animation.frames.length) return;
+
+  saveActiveFrame();
+
+  applyAnimationFrame(index);
+
+  render();
+
+}
+
+
+function addFrame() {
+
+  if (isAnimating) return;
+
+  if (!state.animation) {
 
     snapshot();
 
-    const deletedIndex = state.animation.activeFrame;
+    const firstFrame = captureFrame();
 
-    state.animation.frames.splice(deletedIndex, 1);
+    const secondFrame = deepCopy(firstFrame);
 
-    // If no frames remain, remove the animation entirely.
-    if (state.animation.frames.length === 0) {
+    state.animation = {
 
-      state.animation = null;
+      frames: [
+        firstFrame,
+        secondFrame
+      ],
 
-      render();
+      activeFrame: 1
 
-      showToast('Animation deleted');
-
-      return;
-
-    }
-
-    // Select the frame that moved into the deleted frame's place.
-    state.animation.activeFrame = Math.min(
-      deletedIndex,
-      state.animation.frames.length - 1
-    );
-
-    applyAnimationFrame(state.animation.activeFrame);
+    };
 
     render();
 
-    showToast('Frame deleted');
+    showToast('Animation started with 2 frames');
+
+    return;
+
+  }
+
+  saveActiveFrame();
+
+  if (state.animation.frames.length >= MAX_ANIMATION_FRAMES) {
+
+    showToast(`You can have up to ${MAX_ANIMATION_FRAMES} frames`);
+
+    return;
+
+  }
+
+  editFrames(frames => {
+
+    const newFrame = deepCopy(frames[state.animation.activeFrame]);
+
+    // A new frame creates a new movement transition.
+    newFrame.curvedPassPaths = {};
+    newFrame.curveBallMovementEnabled = false;
+    newFrame.curvedPlayerPaths = {};
+    newFrame.curvedPlayerIds = [];
+    delete newFrame.name;
+
+    frames.push(newFrame);
+
+    return {
+      active: newFrame,
+      message: `Frame ${frames.length} created`
+    };
 
   });
 
 }
+
+
+function duplicateFrame(index) {
+
+  if (isAnimating || !state.animation) return;
+
+  if (state.animation.frames.length >= MAX_ANIMATION_FRAMES) {
+
+    showToast(`You can have up to ${MAX_ANIMATION_FRAMES} frames`);
+
+    return;
+
+  }
+
+  editFrames(frames => {
+
+    const source = frames[index];
+
+    if (!source) return null;
+
+    const copy = deepCopy(source);
+
+    // The copy starts exactly where the original ends.
+    copy.curvedPassPaths = {};
+    copy.curvedPlayerPaths = {};
+
+    if (source.name) {
+      copy.name = `${source.name} copy`.slice(0, MAX_FRAME_NAME_LENGTH);
+    }
+
+    frames.splice(index + 1, 0, copy);
+
+    // The next frame starts from identical positions, so its curves stay valid.
+    const following = frames[index + 2];
+
+    return {
+      active: copy,
+      keep: following ? new Set([following]) : null,
+      message: `Frame ${index + 1} duplicated`
+    };
+
+  });
+
+}
+
+
+function deleteFrame(index) {
+
+  if (isAnimating || !state.animation) return;
+
+  if (!state.animation.frames[index]) return;
+
+  editFrames(frames => {
+
+    const wasActive = index === state.animation.activeFrame;
+
+    const currentFrame = frames[state.animation.activeFrame];
+
+    frames.splice(index, 1);
+
+    if (frames.length === 0) return null;
+
+    return {
+      // Select the frame that moved into the deleted frame's place.
+      active: wasActive
+        ? frames[Math.min(index, frames.length - 1)]
+        : currentFrame,
+      message: 'Frame deleted'
+    };
+
+  });
+
+}
+
+
+// Move a frame so it sits before position "insertAt" (0 to frames.length).
+function moveFrameTo(from, insertAt) {
+
+  if (isAnimating || !state.animation) return;
+
+  const to = insertAt > from ? insertAt - 1 : insertAt;
+
+  if (to === from || to < 0 || to >= state.animation.frames.length) return;
+
+  editFrames(frames => {
+
+    const [moved] = frames.splice(from, 1);
+
+    frames.splice(to, 0, moved);
+
+    return {
+      active: moved,
+      message: `Moved to position ${to + 1}`
+    };
+
+  });
+
+}
+
+
+function moveFrameBy(index, delta) {
+
+  const frames = state.animation?.frames;
+
+  if (!frames) return;
+
+  const target = index + delta;
+
+  if (target < 0 || target >= frames.length) return;
+
+  // moveFrameTo() takes an insertion point, so step over the neighbour.
+  moveFrameTo(index, delta > 0 ? target + 1 : target);
+
+}
+
+
+/* ---------- Rename ---------- */
+
+function beginRenameFrame(index) {
+
+  if (isAnimating || !state.animation) return;
+
+  const frame = state.animation.frames[index];
+
+  const card = frameList.children[index];
+
+  const nameEl = card?.querySelector('.frame-name');
+
+  if (!frame || !nameEl) return;
+
+  const input = document.createElement('input');
+
+  input.type = 'text';
+  input.className = 'frame-name-input';
+  input.maxLength = MAX_FRAME_NAME_LENGTH;
+  input.value = typeof frame.name === 'string' ? frame.name : '';
+  input.placeholder = `Frame ${index + 1}`;
+  input.setAttribute('aria-label', 'Frame name');
+
+  card.draggable = false;
+
+  nameEl.replaceWith(input);
+
+  input.focus();
+  input.select();
+
+  let finished = false;
+
+  function finish(save) {
+
+    if (finished) return;
+
+    finished = true;
+
+    const value = input.value.trim().slice(0, MAX_FRAME_NAME_LENGTH);
+
+    if (save && value !== (frame.name || '')) {
+
+      snapshot();
+
+      if (value) {
+        frame.name = value;
+      } else {
+        delete frame.name;
+      }
+
+    }
+
+    // Force a rebuild so the card shows the final name.
+    lastTimelineSignature = null;
+
+    render();
+
+  }
+
+  input.addEventListener('keydown', event => {
+
+    // Keep board shortcuts (S, A, D, Delete...) out of the text box.
+    event.stopPropagation();
+
+    if (event.key === 'Enter') finish(true);
+    if (event.key === 'Escape') finish(false);
+
+  });
+
+  input.addEventListener('blur', () => finish(true));
+
+  input.addEventListener('click', event => event.stopPropagation());
+
+}
+
+
+/* ---------- Keyboard ---------- */
+
+function onFrameCardKeydown(event, index) {
+
+  // Ignore keys typed into the rename box or pressed on the card buttons.
+  if (event.target !== event.currentTarget) return;
+
+  if (isAnimating) return;
+
+  const modifier = event.metaKey || event.ctrlKey;
+
+  let handled = true;
+
+  if (event.altKey && event.key === 'ArrowLeft') {
+    moveFrameBy(index, -1);
+  } else if (event.altKey && event.key === 'ArrowRight') {
+    moveFrameBy(index, 1);
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    selectFrame(index - 1);
+  } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    selectFrame(index + 1);
+  } else if (event.key === 'Enter' || event.key === ' ') {
+    selectFrame(index);
+  } else if (event.key === 'F2') {
+    beginRenameFrame(index);
+  } else if (modifier && event.key.toLowerCase() === 'd') {
+    duplicateFrame(index);
+  } else if (event.key === 'Delete' || event.key === 'Backspace') {
+    deleteFrame(index);
+  } else {
+    handled = false;
+  }
+
+  if (handled) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+}
+
+
+/* ---------- Drag and drop reordering ---------- */
+
+// Work out where in the list the pointer would drop a card.
+function getFrameDropIndex(x, y) {
+
+  const cards = [...frameList.querySelectorAll('.frame-card')];
+
+  let best = null;
+  let bestDistance = Infinity;
+
+  cards.forEach((card, i) => {
+
+    const rect = card.getBoundingClientRect();
+
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    const distance = Math.hypot(x - centerX, y - centerY);
+
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = { index: i, centerX };
+    }
+
+  });
+
+  if (!best) return 0;
+
+  return x < best.centerX ? best.index : best.index + 1;
+
+}
+
+
+function clearFrameDropIndicator() {
+
+  frameList.querySelectorAll('.drop-before, .drop-after').forEach(card => {
+    card.classList.remove('drop-before', 'drop-after');
+  });
+
+}
+
+
+function showFrameDropIndicator(insertAt) {
+
+  clearFrameDropIndicator();
+
+  // Dropping a card back where it already is changes nothing.
+  if (insertAt === frameDragIndex || insertAt === frameDragIndex + 1) return;
+
+  const cards = frameList.querySelectorAll('.frame-card');
+
+  if (insertAt < cards.length) {
+    cards[insertAt].classList.add('drop-before');
+  } else {
+    cards[cards.length - 1]?.classList.add('drop-after');
+  }
+
+}
+
+
+function clearFrameDragState() {
+
+  frameDragIndex = null;
+
+  clearFrameDropIndicator();
+
+  frameList.querySelectorAll('.dragging').forEach(card => {
+    card.classList.remove('dragging');
+  });
+
+}
+
+
+frameList.addEventListener('dragover', event => {
+
+  if (frameDragIndex === null) return;
+
+  event.preventDefault();
+
+  event.dataTransfer.dropEffect = 'move';
+
+  showFrameDropIndicator(getFrameDropIndex(event.clientX, event.clientY));
+
+  // Scroll the strip when dragging near its edges.
+  const rect = frameList.getBoundingClientRect();
+  const edge = 48;
+
+  if (event.clientX < rect.left + edge) {
+    frameList.scrollLeft -= 14;
+  } else if (event.clientX > rect.right - edge) {
+    frameList.scrollLeft += 14;
+  }
+
+  if (event.clientY < rect.top + edge) {
+    frameList.scrollTop -= 10;
+  } else if (event.clientY > rect.bottom - edge) {
+    frameList.scrollTop += 10;
+  }
+
+});
+
+frameList.addEventListener('dragleave', event => {
+
+  if (!frameList.contains(event.relatedTarget)) {
+    clearFrameDropIndicator();
+  }
+
+});
+
+frameList.addEventListener('drop', event => {
+
+  if (frameDragIndex === null) return;
+
+  event.preventDefault();
+
+  const from = frameDragIndex;
+
+  const insertAt = getFrameDropIndex(event.clientX, event.clientY);
+
+  clearFrameDragState();
+
+  moveFrameTo(from, insertAt);
+
+});
+
+
+/* ---------- Toolbar buttons ---------- */
+
+addFrameBtn?.addEventListener('click', addFrame);
+
+duplicateFrameBtn?.addEventListener('click', () => {
+
+  if (state.animation) duplicateFrame(state.animation.activeFrame);
+
+});
+
+deleteFrameBtn?.addEventListener('click', () => {
+
+  if (state.animation) deleteFrame(state.animation.activeFrame);
+
+});
+
+moveFrameLeftBtn?.addEventListener('click', () => {
+
+  if (state.animation) moveFrameBy(state.animation.activeFrame, -1);
+
+});
+
+moveFrameRightBtn?.addEventListener('click', () => {
+
+  if (state.animation) moveFrameBy(state.animation.activeFrame, 1);
+
+});
 
 
 // Smoothly move the board from its current position to a target frame.
@@ -1595,6 +2362,9 @@ function animateToFrame(targetIndex) {
     startAnimationTrail();
 
     animationTargetIndex = targetIndex;
+
+    // Show playback progress on the timeline.
+    highlightPlayingFrame(targetIndex);
 
     // Look up every ball's start and end position by its ID.
     const startBallMap = new Map(
@@ -2594,6 +3364,8 @@ function onPlayerPointerDown(event) {
   if (state.tool === 'cone') return;
 
   event.stopPropagation();
+
+  clearTextSelection();
 
   const id = event.currentTarget.dataset.id;
 
@@ -3842,6 +4614,11 @@ pitch.addEventListener('pointerdown', event => {
 
   const point = coordsFromEvent(event);
 
+  // Text tool and Select tool: add, select, move or rotate text.
+  if (handleTextPointerDown(event, point)) {
+    return;
+  }
+
   // In Curved Pass mode, let the user grab the automatic pass handle.
   if (state.animation) {
 
@@ -3989,6 +4766,23 @@ pitch.addEventListener('pointerdown', event => {
   // Erase the drawing closest to the cursor.
   if (state.tool === 'eraser') {
 
+    // Clicking directly on text erases that text.
+    const clickedTextIndex = getTextIndexFromEvent(event);
+
+    if (clickedTextIndex !== null) {
+
+      snapshot();
+
+      state.drawings.splice(clickedTextIndex, 1);
+
+      render();
+
+      showToast('Text erased');
+
+      return;
+
+    }
+
     const tolerance = 12;
 
     let closestIndex = -1;
@@ -3998,7 +4792,16 @@ pitch.addEventListener('pointerdown', event => {
 
       let distance = Infinity;
 
-      if (drawing.type === 'freehand') {
+      if (drawing.type === 'text') {
+
+        const textDistance = Math.hypot(
+          point.x * 10 - drawing.x,
+          point.y * 6.4 - drawing.y
+        );
+
+        distance = textDistance;
+
+      } else if (drawing.type === 'freehand') {
 
         for (let i = 0; i < drawing.points.length - 1; i++) {
 
@@ -4028,6 +4831,8 @@ pitch.addEventListener('pointerdown', event => {
           distance = Math.min(distance, segmentDistance);
 
         }
+
+      
 
       } else {
 
@@ -5164,6 +5969,14 @@ function drawMovementLines(svgNamespace) {
 
 function renderDrawings() {
 
+  // Forget the selected text if undo/redo or erasing removed it.
+  if (
+    selectedTextIndex !== null &&
+    state.drawings[selectedTextIndex]?.type !== 'text'
+  ) {
+    selectedTextIndex = null;
+  }
+
   drawingLayer.innerHTML = '';
 
   const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -5481,7 +6294,15 @@ function renderDrawings() {
 
     let element;
 
-    if (drawing.type === 'freehand') {
+    if (drawing.type === 'text') {
+
+      element = createTextElement(
+        drawing,
+        state.drawings.indexOf(drawing),
+        svgNamespace
+      );
+
+    } else if (drawing.type === 'freehand') {
 
       element = document.createElementNS(svgNamespace, 'polyline');
 
@@ -5557,6 +6378,9 @@ function renderDrawings() {
 
   });
 
+  // Clickable areas, selection outline and rotate handle for text.
+  decorateTextElements(svgNamespace);
+
   // Show the selected curve's draggable control handle.
   if (
     state.tool === 'select' &&
@@ -5618,6 +6442,8 @@ function renderDrawings() {
   `;
 
   drawingLayer.prepend(defs);
+
+  syncTextPanel();
 
 }
 
@@ -6093,17 +6919,40 @@ function updateToolOptionsPanel(open = true) {
     selectToolOptions.hidden = state.tool !== 'select';
   }
 
+  // Leaving the Text and Select tools deselects any text.
+  if (
+    state.tool !== 'text' &&
+    state.tool !== 'select' &&
+    selectedTextIndex !== null
+  ) {
+    selectedTextIndex = null;
+    renderDrawings();
+  }
+
+  // The text panel shows for the Text tool, or when text is selected.
+  const textToolOptions = document.getElementById('textToolOptions');
+
+  const showTextOptions =
+    state.tool === 'text' ||
+    (state.tool === 'select' && getTextDrawing() !== null);
+
+  if (textToolOptions) {
+    textToolOptions.hidden = !showTextOptions;
+  }
+
   const options = {
 
     select: ['SELECT OPTIONS', 'Click players, balls, and other objects to reposition or update them.'],
 
+    text: ['TEXT OPTIONS', 'Add text to the board, then change its wording, style and angle.'],
+    
     add: ['ADD OPTIONS', 'Choose what you want to add to the board.'],
 
-    player: ['ADD OPTIONS', 'Choose what you want to add to the board.'],
+    player: ['ADD OPTIONS', 'Add new player to the board to the board.'],
 
-    ball: ['ADD OPTIONS', 'Choose what you want to add to the board.'],
+    ball: ['ADD OPTIONS', 'Add new ball to the board.'],
 
-    cone: ['ADD OPTIONS', 'Choose what you want to add to the board.'],
+    cone: ['ADD OPTIONS', 'Add cones to the board.'],
 
     arrow: ['ARROW & DRAW OPTIONS', 'Choose to use arrows or free draw.'],
 
@@ -6117,10 +6966,16 @@ function updateToolOptionsPanel(open = true) {
 
   };
 
-  const selected = options[state.tool] || options.select;
+  let selected = options[state.tool] || options.select;
+
+  if (showTextOptions) {
+    selected = options.text;
+  }
 
   toolOptionsTitle.textContent = selected[0];
   toolOptionsDescription.textContent = selected[1];
+
+  syncTextPanel();
 
 }
 
@@ -6245,6 +7100,823 @@ document.querySelectorAll('.style-button').forEach(button => {
   });
 
 });
+
+
+/* =========================================================
+   20b. TEXT TOOL
+   Click the board to add text, drag it to move it, drag the
+   round handle to rotate it, and use the right-hand panel
+   to change the wording, font, size, color and style.
+   ========================================================= */
+
+// The selected text is always the one at this index in state.drawings.
+function getTextDrawing() {
+
+  if (selectedTextIndex === null) return null;
+
+  const drawing = state.drawings[selectedTextIndex];
+
+  return drawing && drawing.type === 'text' ? drawing : null;
+
+}
+
+// Returns the index of the text under the pointer, or null.
+function getTextIndexFromEvent(event) {
+
+  const element = event.target?.closest?.('[data-text-index]');
+
+  if (!element) return null;
+
+  const index = Number(element.dataset.textIndex);
+
+  return state.drawings[index]?.type === 'text' ? index : null;
+
+}
+
+// How many screen pixels one drawing unit covers on each axis.
+// The drawing layer is stretched to fit the pitch, so text is
+// scaled back to keep letters from looking squashed.
+function getPitchPixelScale() {
+
+  const widthPx = pitch.clientWidth;
+  const heightPx = pitch.clientHeight;
+
+  if (!widthPx || !heightPx) return { sx: 1, sy: 1 };
+
+  return { sx: widthPx / 1000, sy: heightPx / 640 };
+
+}
+
+function getTextFontFamily(key) {
+
+  const fonts = {
+    sans: "'DM Sans', Arial, sans-serif",
+    display: "'Manrope', 'DM Sans', Arial, sans-serif",
+    serif: "Georgia, 'Times New Roman', serif",
+    mono: "'Courier New', Consolas, monospace"
+  };
+
+  return fonts[key] || fonts.sans;
+
+}
+
+// Light text gets a dark outline, dark text gets a light one.
+function getTextOutlineColor(hex) {
+
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+
+  if (!match) return '#173b2b';
+
+  const value = parseInt(match[1], 16);
+
+  const brightness = (
+    0.299 * ((value >> 16) & 255) +
+    0.587 * ((value >> 8) & 255) +
+    0.114 * (value & 255)
+  ) / 255;
+
+  return brightness > 0.6 ? '#173b2b' : '#ffffff';
+
+}
+
+// Builds the SVG for one piece of text.
+function createTextElement(drawing, index, svgNamespace) {
+
+  const { sx, sy } = getPitchPixelScale();
+
+  // The vertical pitch is rotated with CSS, so turn the text back upright.
+  const rotation =
+    (Number(drawing.rotation) || 0) +
+    (state.fieldOrientation === 'vertical' ? 90 : 0);
+
+  const fontSize = Number(drawing.fontSize) || 20;
+
+  const interactive = ['select', 'text', 'eraser'].includes(state.tool);
+
+  const group = document.createElementNS(svgNamespace, 'g');
+
+  group.setAttribute('data-text-index', index);
+
+  group.setAttribute(
+    'transform',
+    `translate(${drawing.x} ${drawing.y}) scale(${sy / sx} 1) rotate(${rotation})`
+  );
+
+  group.setAttribute('pointer-events', interactive ? 'auto' : 'none');
+
+  if (interactive) {
+    group.style.cursor = state.tool === 'eraser' ? 'pointer' : 'move';
+  }
+
+  const text = document.createElementNS(svgNamespace, 'text');
+
+  text.setAttribute('text-anchor', 'middle');
+  text.setAttribute('dominant-baseline', 'central');
+
+  text.setAttribute('fill', drawing.color || '#ffffff');
+  text.setAttribute('font-size', fontSize);
+  text.setAttribute('font-family', getTextFontFamily(drawing.fontFamily));
+  text.setAttribute('font-weight', drawing.bold === false ? '400' : '700');
+  text.setAttribute('font-style', drawing.italic ? 'italic' : 'normal');
+
+  if (drawing.outline !== false) {
+
+    text.setAttribute('paint-order', 'stroke');
+    text.setAttribute('stroke', getTextOutlineColor(drawing.color));
+    text.setAttribute('stroke-width', (fontSize * 0.09).toFixed(2));
+    text.setAttribute('stroke-linejoin', 'round');
+
+  }
+
+  text.style.userSelect = 'none';
+
+  // Every line is centered around the text's position.
+  const lines = String(drawing.text ?? '').split('\n');
+
+  lines.forEach((line, lineIndex) => {
+
+    const tspan = document.createElementNS(svgNamespace, 'tspan');
+
+    tspan.setAttribute('x', 0);
+    tspan.setAttribute(
+      'y',
+      ((lineIndex - (lines.length - 1) / 2) * fontSize * 1.2).toFixed(2)
+    );
+
+    tspan.textContent = line;
+
+    text.appendChild(tspan);
+
+  });
+
+  group.appendChild(text);
+
+  return group;
+
+}
+
+// Adds the clickable area, selection outline and rotate handle.
+// This runs after the text is in the page so its size can be measured.
+function decorateTextElements(svgNamespace) {
+
+  const interactive = ['select', 'text', 'eraser'].includes(state.tool);
+  const showSelection = state.tool === 'select' || state.tool === 'text';
+
+  drawingLayer.querySelectorAll('g[data-text-index]').forEach(group => {
+
+    const index = Number(group.dataset.textIndex);
+    const textElement = group.querySelector('text');
+
+    let box = { x: -30, y: -12, width: 60, height: 24 };
+
+    try {
+
+      const measured = textElement.getBBox();
+
+      if (measured.width > 2 && measured.height > 2) {
+        box = {
+          x: measured.x,
+          y: measured.y,
+          width: measured.width,
+          height: measured.height
+        };
+      }
+
+    } catch (error) {
+      // Keep the default box if the browser cannot measure the text.
+    }
+
+    const padding = 6;
+
+    // Invisible rectangle so the whole text block is easy to grab.
+    const hitArea = document.createElementNS(svgNamespace, 'rect');
+
+    hitArea.setAttribute('x', box.x - padding);
+    hitArea.setAttribute('y', box.y - padding);
+    hitArea.setAttribute('width', box.width + padding * 2);
+    hitArea.setAttribute('height', box.height + padding * 2);
+    hitArea.setAttribute('fill', 'transparent');
+    hitArea.setAttribute('pointer-events', interactive ? 'all' : 'none');
+
+    group.insertBefore(hitArea, group.firstChild);
+
+    if (!showSelection || index !== selectedTextIndex) return;
+
+    const outline = document.createElementNS(svgNamespace, 'rect');
+
+    outline.setAttribute('x', box.x - padding);
+    outline.setAttribute('y', box.y - padding);
+    outline.setAttribute('width', box.width + padding * 2);
+    outline.setAttribute('height', box.height + padding * 2);
+    outline.setAttribute('rx', 4);
+    outline.setAttribute('fill', 'rgba(255, 255, 255, 0.08)');
+    outline.setAttribute('stroke', '#ffffff');
+    outline.setAttribute('stroke-width', '1.5');
+    outline.setAttribute('stroke-dasharray', '5 4');
+    outline.setAttribute('pointer-events', 'none');
+
+    group.appendChild(outline);
+
+    const handleY = box.y - padding - 26;
+
+    const stem = document.createElementNS(svgNamespace, 'line');
+
+    stem.setAttribute('x1', 0);
+    stem.setAttribute('y1', box.y - padding);
+    stem.setAttribute('x2', 0);
+    stem.setAttribute('y2', handleY);
+    stem.setAttribute('stroke', '#ffffff');
+    stem.setAttribute('stroke-width', '1.5');
+    stem.setAttribute('pointer-events', 'none');
+
+    group.appendChild(stem);
+
+    // Larger invisible circle makes the handle easier to hit on touch screens.
+    const handleHit = document.createElementNS(svgNamespace, 'circle');
+
+    handleHit.setAttribute('cx', 0);
+    handleHit.setAttribute('cy', handleY);
+    handleHit.setAttribute('r', 15);
+    handleHit.setAttribute('fill', 'transparent');
+    handleHit.setAttribute('pointer-events', 'all');
+    handleHit.setAttribute('data-text-rotate', 'true');
+    handleHit.style.cursor = 'grab';
+
+    group.appendChild(handleHit);
+
+    const handle = document.createElementNS(svgNamespace, 'circle');
+
+    handle.setAttribute('cx', 0);
+    handle.setAttribute('cy', handleY);
+    handle.setAttribute('r', 7);
+    handle.setAttribute('fill', '#ffffff');
+    handle.setAttribute('stroke', '#4936b5');
+    handle.setAttribute('stroke-width', '3');
+    handle.setAttribute('pointer-events', 'none');
+
+    group.appendChild(handle);
+
+  });
+
+}
+
+// Select a text and show its options in the right-hand panel.
+function selectTextDrawing(index) {
+
+  selectedTextIndex = index;
+
+  renderDrawings();
+
+  updateToolOptionsPanel(true);
+
+}
+
+function clearTextSelection() {
+
+  if (selectedTextIndex === null) return;
+
+  selectedTextIndex = null;
+
+  renderDrawings();
+
+  if (typeof updateToolOptionsPanel === 'function') {
+    updateToolOptionsPanel(toolOptionsOpen);
+  }
+
+}
+
+function focusTextInput() {
+
+  const input = document.getElementById('textContent');
+
+  if (!input || input.disabled) return;
+
+  // Wait until the click has finished, otherwise the browser
+  // moves focus away from the box again.
+  setTimeout(() => {
+    input.focus();
+    input.select();
+  }, 40);
+
+}
+
+function createTextDrawing(x, y) {
+
+  snapshot();
+
+  state.drawings.push({
+    type: 'text',
+    text: 'Text',
+    x: Math.max(0, Math.min(1000, x)),
+    y: Math.max(0, Math.min(640, y)),
+    color: textDefaults.color,
+    fontSize: textDefaults.fontSize,
+    fontFamily: textDefaults.fontFamily,
+    bold: textDefaults.bold,
+    italic: textDefaults.italic,
+    outline: textDefaults.outline,
+    rotation: 0
+  });
+
+  selectedTextIndex = state.drawings.length - 1;
+
+  render();
+
+  updateToolOptionsPanel(true);
+
+  focusTextInput();
+
+}
+
+function deleteSelectedText() {
+
+  if (!getTextDrawing()) return;
+
+  snapshot();
+
+  state.drawings.splice(selectedTextIndex, 1);
+
+  selectedTextIndex = null;
+
+  render();
+
+  updateToolOptionsPanel(toolOptionsOpen);
+
+  showToast('Text deleted');
+
+}
+
+// Called by the pitch for the Text and Select tools.
+// Returns true when the click was used for text.
+function handleTextPointerDown(event, point) {
+
+  if (state.tool !== 'text' && state.tool !== 'select') {
+
+    selectedTextIndex = null;
+
+    return false;
+
+  }
+
+  const pointX = point.x * 10;
+  const pointY = point.y * 6.4;
+
+  // Dragging the round handle rotates the selected text.
+  if (event.target?.closest?.('[data-text-rotate]') && getTextDrawing()) {
+
+    textDrag = {
+      mode: 'rotate',
+      index: selectedTextIndex,
+      undoSaved: false
+    };
+
+    pitch.setPointerCapture(event.pointerId);
+
+    return true;
+
+  }
+
+  // Clicking existing text selects it and lets it be dragged.
+  const hitIndex = getTextIndexFromEvent(event);
+
+  if (hitIndex !== null) {
+
+    const drawing = state.drawings[hitIndex];
+
+    selectTextDrawing(hitIndex);
+
+    textDrag = {
+      mode: 'move',
+      index: hitIndex,
+      startX: pointX,
+      startY: pointY,
+      offsetX: drawing.x - pointX,
+      offsetY: drawing.y - pointY,
+      undoSaved: false
+    };
+
+    pitch.setPointerCapture(event.pointerId);
+
+    return true;
+
+  }
+
+  // The Text tool adds new text on empty pitch space.
+  if (state.tool === 'text') {
+
+    createTextDrawing(pointX, pointY);
+
+    return true;
+
+  }
+
+  // The Select tool just deselects any text and carries on.
+  if (selectedTextIndex !== null) {
+
+    selectedTextIndex = null;
+
+    updateToolOptionsPanel(toolOptionsOpen);
+
+  }
+
+  return false;
+
+}
+
+// Keep the right-hand panel in step with the selected text.
+function syncTextPanel() {
+
+  const panel = document.getElementById('textToolOptions');
+
+  if (!panel) return;
+
+  const drawing = getTextDrawing();
+  const source = drawing || textDefaults;
+
+  const setValue = (id, value) => {
+
+    const element = document.getElementById(id);
+
+    if (element && document.activeElement !== element) {
+      element.value = value;
+    }
+
+  };
+
+  const setChecked = (id, value) => {
+
+    const element = document.getElementById(id);
+
+    if (element) element.checked = value;
+
+  };
+
+  const textContent = document.getElementById('textContent');
+
+  if (textContent) {
+
+    textContent.disabled = !drawing;
+
+    if (document.activeElement !== textContent) {
+      textContent.value = drawing ? (drawing.text ?? '') : '';
+    }
+
+  }
+
+  const rotation = drawing ? (Number(drawing.rotation) || 0) : 0;
+
+  setValue('textColor', source.color || '#ffffff');
+  setValue('textFontSize', source.fontSize || 20);
+  setValue('textFontFamily', source.fontFamily || 'sans');
+  setValue('textRotation', rotation);
+
+  setChecked('textBold', source.bold !== false);
+  setChecked('textItalic', !!source.italic);
+  setChecked('textOutline', source.outline !== false);
+
+  document.getElementById('textFontSizeValue').textContent =
+    source.fontSize || 20;
+
+  document.getElementById('textRotationValue').textContent =
+    `${rotation}°`;
+
+  ['textRotation', 'textRotateLeft', 'textRotateRight',
+   'textRotateReset', 'deleteTextBtn'].forEach(id => {
+
+    const element = document.getElementById(id);
+
+    if (element) element.disabled = !drawing;
+
+  });
+
+  const hint = document.getElementById('textToolHint');
+
+  if (hint) {
+    hint.textContent = drawing
+      ? ''
+      : '';
+  }
+
+}
+
+// Change one style setting on the selected text (or on the
+// defaults used for the next new text when nothing is selected).
+function editTextProperty(property, value) {
+
+  textDefaults[property] = value;
+
+  const drawing = getTextDrawing();
+
+  if (!drawing) {
+
+    syncTextPanel();
+
+    return;
+
+  }
+
+  // One undo step per adjustment, not one per slider tick.
+  if (!textEditUndoTaken) {
+    snapshot();
+    textEditUndoTaken = true;
+  }
+
+  drawing[property] = value;
+
+  renderDrawings();
+
+}
+
+function setTextRotation(degrees) {
+
+  const drawing = getTextDrawing();
+
+  if (!drawing) return;
+
+  if (!textEditUndoTaken) {
+    snapshot();
+    textEditUndoTaken = true;
+  }
+
+  let angle = ((Math.round(degrees) + 180) % 360 + 360) % 360 - 180;
+
+  drawing.rotation = angle;
+
+  renderDrawings();
+
+}
+
+function initTextPanel() {
+
+  const textContent = document.getElementById('textContent');
+
+  // Typing changes the text on the board straight away.
+  textContent.addEventListener('input', () => {
+
+    const drawing = getTextDrawing();
+
+    if (!drawing) return;
+
+    if (!textEditUndoTaken) {
+      snapshot();
+      textEditUndoTaken = true;
+    }
+
+    drawing.text = textContent.value;
+
+    renderDrawings();
+
+  });
+
+  textContent.addEventListener('change', () => {
+    textEditUndoTaken = false;
+  });
+
+  // Text left empty would be invisible, so remove it.
+  textContent.addEventListener('blur', () => {
+
+    textEditUndoTaken = false;
+
+    const drawing = getTextDrawing();
+
+    if (drawing && !String(drawing.text).trim()) {
+
+      state.drawings.splice(selectedTextIndex, 1);
+
+      selectedTextIndex = null;
+
+      renderDrawings();
+
+      updateToolOptionsPanel(toolOptionsOpen);
+
+    }
+
+  });
+
+  const bindStyle = (id, property, read) => {
+
+    const element = document.getElementById(id);
+
+    element.addEventListener('input', () => {
+      editTextProperty(property, read(element));
+      syncTextPanel();
+    });
+
+    element.addEventListener('change', () => {
+      textEditUndoTaken = false;
+    });
+
+  };
+
+  bindStyle('textColor', 'color', el => el.value);
+  bindStyle('textFontSize', 'fontSize', el => Number(el.value));
+  bindStyle('textFontFamily', 'fontFamily', el => el.value);
+  bindStyle('textBold', 'bold', el => el.checked);
+  bindStyle('textItalic', 'italic', el => el.checked);
+  bindStyle('textOutline', 'outline', el => el.checked);
+
+  // Rotation controls.
+  const rotationSlider = document.getElementById('textRotation');
+
+  rotationSlider.addEventListener('input', () => {
+    setTextRotation(Number(rotationSlider.value));
+    syncTextPanel();
+  });
+
+  rotationSlider.addEventListener('change', () => {
+    textEditUndoTaken = false;
+  });
+
+  const rotateBy = amount => {
+
+    const drawing = getTextDrawing();
+
+    if (!drawing) return;
+
+    setTextRotation((Number(drawing.rotation) || 0) + amount);
+
+    textEditUndoTaken = false;
+
+    syncTextPanel();
+
+  };
+
+  document.getElementById('textRotateLeft')
+    .addEventListener('click', () => rotateBy(-90));
+
+  document.getElementById('textRotateRight')
+    .addEventListener('click', () => rotateBy(90));
+
+  document.getElementById('textRotateReset')
+    .addEventListener('click', () => {
+
+      setTextRotation(0);
+
+      textEditUndoTaken = false;
+
+      syncTextPanel();
+
+    });
+
+  document.getElementById('deleteTextBtn')
+    .addEventListener('click', deleteSelectedText);
+
+  // Moving and rotating text on the pitch.
+  pitch.addEventListener('pointermove', event => {
+
+    if (!textDrag || isAnimating) return;
+
+    const drawing = state.drawings[textDrag.index];
+
+    if (!drawing || drawing.type !== 'text') {
+      textDrag = null;
+      return;
+    }
+
+    const point = coordsFromEvent(event);
+
+    const pointX = point.x * 10;
+    const pointY = point.y * 6.4;
+
+    if (textDrag.mode === 'move') {
+
+      // Ignore tiny movements so a simple click does not count as an edit.
+      if (!textDrag.undoSaved) {
+
+        const moved = Math.hypot(
+          pointX - textDrag.startX,
+          pointY - textDrag.startY
+        );
+
+        if (moved < 3) return;
+
+        snapshot();
+
+        textDrag.undoSaved = true;
+
+      }
+
+      drawing.x = Math.max(0, Math.min(1000, pointX + textDrag.offsetX));
+      drawing.y = Math.max(0, Math.min(640, pointY + textDrag.offsetY));
+
+    } else {
+
+      const { sx, sy } = getPitchPixelScale();
+
+      const dx = (pointX - drawing.x) * sx;
+      const dy = (pointY - drawing.y) * sy;
+
+      if (Math.hypot(dx, dy) < 4) return;
+
+      if (!textDrag.undoSaved) {
+        snapshot();
+        textDrag.undoSaved = true;
+      }
+
+      // The handle sits above the text, so straight up means 0 degrees.
+      let angle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+
+      if (state.fieldOrientation === 'vertical') {
+        angle -= 90;
+      }
+
+      angle = ((angle + 180) % 360 + 360) % 360 - 180;
+
+      const nearest = Math.round(angle / 45) * 45;
+
+      if (event.shiftKey) {
+        angle = Math.round(angle / 15) * 15;
+      } else if (Math.abs(angle - nearest) < 3) {
+        angle = nearest;
+      }
+
+      drawing.rotation = Math.round(angle);
+
+    }
+
+    renderDrawings();
+
+  });
+
+  const endTextDrag = () => {
+
+    if (!textDrag) return;
+
+    textDrag = null;
+
+    syncTextPanel();
+
+  };
+
+  window.addEventListener('pointerup', endTextDrag);
+  window.addEventListener('pointercancel', endTextDrag);
+
+  // Double-click text to edit its wording.
+  pitch.addEventListener('dblclick', event => {
+
+    if (state.tool !== 'text' && state.tool !== 'select') return;
+
+    const index = getTextIndexFromEvent(event);
+
+    if (index === null) return;
+
+    if (selectedTextIndex !== index) {
+      selectTextDrawing(index);
+    }
+
+    focusTextInput();
+
+  });
+
+  // Delete removes the selected text, Escape deselects it.
+  document.addEventListener('keydown', event => {
+
+    if (selectedTextIndex === null) return;
+
+    const isTyping = event.target.closest?.(
+      'input, textarea, select, [contenteditable="true"]'
+    );
+
+    if (isTyping || event.target.isContentEditable) return;
+
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+
+      event.preventDefault();
+
+      deleteSelectedText();
+
+    } else if (event.key === 'Escape') {
+
+      clearTextSelection();
+
+    }
+
+  });
+
+  // Text is scaled to the pitch and turned upright on the vertical field,
+  // so redraw it whenever the pitch changes size (window resize,
+  // horizontal/vertical switch, game format or pitch view).
+  let textResizeFrame = null;
+
+  new ResizeObserver(() => {
+
+    if (textResizeFrame) return;
+
+    textResizeFrame = requestAnimationFrame(() => {
+
+      textResizeFrame = null;
+
+      if (state.drawings.some(drawing => drawing.type === 'text')) {
+        renderDrawings();
+      }
+
+    });
+
+  }).observe(pitch);
+
+}
+
+initTextPanel();
 
 
 /* =========================================================
@@ -6777,6 +8449,7 @@ document.addEventListener('keydown', (event) => {
     s: document.querySelector('.tool-button[data-tool="select"]'),
     a: document.querySelector('.tool-button[data-tool="add"]'),
     d: document.getElementById('lineArrowToolButton'),
+    t: document.querySelector('.tool-button[data-tool="text"]'),
     e: document.querySelector('.tool-button[data-tool="eraser"]'),
     g: document.querySelector('.tool-button[data-tool="group"]'),
     z: document.querySelector('.tool-button[data-tool="zones"]')
