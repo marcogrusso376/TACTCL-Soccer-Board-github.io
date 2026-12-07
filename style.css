@@ -27,34 +27,36 @@
   box-sizing: border-box;
 }
 
+
 body {
-    margin: 0;
-    min-height: 100vh;
+  margin: 0;
+  min-height: 100vh;
 
-    /* Original styling */
-    background: var(--page);
-    color: var(--text);
-    font-family: 'DM Sans', sans-serif;
+  /* Original styling */
+  background: var(--page);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
 
-    /* New diagonal background pattern */
-    background-image:
-        repeating-linear-gradient(
-            45deg,
-            transparent 0px,
-            transparent 19px,
-            var(--blue) 19.5px,
-            transparent 20px
-        ),
-        repeating-linear-gradient(
-            -45deg,
-            transparent 0px,
-            transparent 19px,
-            var(--blue) 19.5px,
-            transparent 20px
-        );
+  /* Subtle diagonal background pattern */
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      transparent 0px,
+      transparent 27px,
+      color-mix(in srgb, var(--blue) 50%, transparent) 27.5px,
+      transparent 28px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0px,
+      transparent 27px,
+      color-mix(in srgb, var(--blue) 50%, transparent) 27.5px,
+      transparent 28px
+    );
 
-    background-attachment: fixed;
+  background-attachment: fixed;
 }
+
 
 button, input, select {
   font: inherit;
