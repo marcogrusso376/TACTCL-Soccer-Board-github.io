@@ -2882,7 +2882,7 @@ button {
     --board-width: min(
       100%,
       1100px,
-      calc((100dvh - 215px) * 760 / 600)
+      calc((100dvh - 250px) * 760 / 600)
     );
   }
 
