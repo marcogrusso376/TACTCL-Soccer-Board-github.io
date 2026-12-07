@@ -6225,11 +6225,11 @@ function renderDrawings() {
       getPolygonPoints(groupPlayers)
     );
 
-    polygon.setAttribute('fill', group.color);
+    polygon.setAttribute('fill', safeHexColor(group.color, '#e4b84c'));
 
     polygon.setAttribute('fill-opacity', '0.25');
 
-    polygon.setAttribute('stroke', group.color);
+    polygon.setAttribute('stroke', safeHexColor(group.color, '#e4b84c'));
 
     polygon.setAttribute('stroke-width', '3');
 
@@ -6312,7 +6312,7 @@ function renderDrawings() {
       );
 
       element.setAttribute('fill', 'none');
-      element.setAttribute('stroke', drawing.color);
+      element.setAttribute('stroke', safeHexColor(drawing.color, '#ffffff'));
       element.setAttribute('stroke-width', '3');
       element.setAttribute('stroke-linecap', 'round');
       element.setAttribute('stroke-linejoin', 'round');
@@ -6330,7 +6330,7 @@ function renderDrawings() {
         );
 
         element.setAttribute('fill', 'none');
-        element.setAttribute('stroke', drawing.color);
+        element.setAttribute('stroke', safeHexColor(drawing.color, '#ffffff'));
         element.setAttribute('stroke-width', '3');
         element.setAttribute('stroke-linecap', 'round');
         element.setAttribute('marker-end', 'url(#arrowhead)');
@@ -6346,7 +6346,7 @@ function renderDrawings() {
 
       element.setAttribute('points', getSquigglePoints(drawing));
       element.setAttribute('fill', 'none');
-      element.setAttribute('stroke', drawing.color);
+      element.setAttribute('stroke', safeHexColor(drawing.color, '#ffffff'));
       element.setAttribute('stroke-width', '3');
       element.setAttribute('stroke-linecap', 'round');
       element.setAttribute('stroke-linejoin', 'round');
@@ -6360,7 +6360,7 @@ function renderDrawings() {
       element.setAttribute('y1', drawing.y1);
       element.setAttribute('x2', drawing.x2);
       element.setAttribute('y2', drawing.y2);
-      element.setAttribute('stroke', drawing.color);
+      element.setAttribute('stroke', safeHexColor(drawing.color, '#ffffff'));
       element.setAttribute('stroke-width', '3');
 
       if (drawing.type === 'arrow') {
@@ -6517,7 +6517,7 @@ function updateGroupsPanel() {
 
     color.className = 'group-color-dot';
 
-    color.style.background = group.color;
+    color.style.background = safeHexColor(group.color, '#e4b84c');color.style.background = safeHexColor(group.color, '#e4b84c');
 
     const label = document.createElement('span');
 
@@ -7213,7 +7213,7 @@ function createTextElement(drawing, index, svgNamespace) {
   text.setAttribute('text-anchor', 'middle');
   text.setAttribute('dominant-baseline', 'central');
 
-  text.setAttribute('fill', drawing.color || '#ffffff');
+  text.setAttribute('fill', safeHexColor(drawing.color, '#ffffff'));
   text.setAttribute('font-size', fontSize);
   text.setAttribute('font-family', getTextFontFamily(drawing.fontFamily));
   text.setAttribute('font-weight', drawing.bold === false ? '400' : '700');
@@ -8896,9 +8896,12 @@ document.getElementById('saveAsBtn').addEventListener('click', async () => {
 
 
 // Check that imported data is safe to load.
+
 function validateSavedData(data) {
 
-  if (!data || typeof data !== 'object') return 'The file is empty or damaged';
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return 'The file is empty or damaged';
+  }
 
   if (!Array.isArray(data.players)) return 'No players found in this file';
 
@@ -8936,15 +8939,247 @@ function validateSavedData(data) {
     return 'Ball data is damaged';
   }
 
-  for (const key of ['drawings', 'groups', 'zones']) {
-    if (data[key] !== undefined && !Array.isArray(data[key])) {
-      return `${key} data is damaged`;
+  // Validate drawings, groups, and zones.
+  const validColor = color =>
+    typeof color === 'string' &&
+    /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color);
+
+  const validNumber = (value, min, max) =>
+    Number.isFinite(value) && value >= min && value <= max;
+
+  // Drawings.
+  if (data.drawings !== undefined) {
+
+    if (!Array.isArray(data.drawings) || data.drawings.length > 500) {
+      return 'Drawing data is damaged';
     }
+
+    const drawingsAreValid = data.drawings.every(drawing => {
+
+      if (!drawing || typeof drawing !== 'object') return false;
+
+      if (!validColor(drawing.color)) return false;
+
+      if (drawing.type === 'arrow' || drawing.type === 'line') {
+
+        return (
+          validNumber(drawing.x1, 0, 1000) &&
+          validNumber(drawing.y1, 0, 640) &&
+          validNumber(drawing.x2, 0, 1000) &&
+          validNumber(drawing.y2, 0, 640) &&
+          (
+            drawing.style === undefined ||
+            drawing.style === null ||
+            ['pass', 'run', 'dribble', 'curved-pass', 'curved-run'].includes(drawing.style)
+          ) &&
+          (
+            drawing.cx === undefined ||
+            validNumber(drawing.cx, -1000, 2000)
+          ) &&
+          (
+            drawing.cy === undefined ||
+            validNumber(drawing.cy, -1000, 1640)
+          )
+        );
+
+      }
+
+      if (drawing.type === 'freehand') {
+
+        return (
+          Array.isArray(drawing.points) &&
+          drawing.points.length >= 1 &&
+          drawing.points.length <= 10000 &&
+          drawing.points.every(point =>
+            Array.isArray(point) &&
+            point.length === 2 &&
+            validNumber(point[0], 0, 1000) &&
+            validNumber(point[1], 0, 640)
+          )
+        );
+
+      }
+
+      if (drawing.type === 'text') {
+
+        return (
+          typeof drawing.text === 'string' &&
+          drawing.text.length <= 500 &&
+          validNumber(drawing.x, 0, 1000) &&
+          validNumber(drawing.y, 0, 640) &&
+          validNumber(drawing.fontSize, 1, 200) &&
+          ['sans', 'display', 'serif', 'mono'].includes(drawing.fontFamily) &&
+          typeof drawing.bold === 'boolean' &&
+          typeof drawing.italic === 'boolean' &&
+          typeof drawing.outline === 'boolean' &&
+          (
+            drawing.rotation === undefined ||
+            validNumber(drawing.rotation, -360, 360)
+          )
+        );
+
+      }
+
+      return false;
+
+    });
+
+    if (!drawingsAreValid) return 'Drawing data is damaged';
+
+  }
+
+  // Player groups.
+  if (data.groups !== undefined) {
+
+    if (!Array.isArray(data.groups) || data.groups.length > 200) {
+      return 'Group data is damaged';
+    }
+
+    const groupsAreValid = data.groups.every(group =>
+      group &&
+      typeof group.name === 'string' &&
+      group.name.length <= 100 &&
+      validColor(group.color) &&
+      Array.isArray(group.playerIds) &&
+      group.playerIds.length <= 200 &&
+      group.playerIds.every(id => typeof id === 'string')
+    );
+
+    if (!groupsAreValid) return 'Group data is damaged';
+
+  }
+
+  // Tactical zones.
+  if (data.zones !== undefined) {
+
+    if (!Array.isArray(data.zones) || data.zones.length > 200) {
+      return 'Zone data is damaged';
+    }
+
+    const zonesAreValid = data.zones.every(zone =>
+      zone &&
+      validNumber(zone.x, 0, 100) &&
+      validNumber(zone.y, 0, 100) &&
+      validNumber(zone.width, 0, 100) &&
+      validNumber(zone.height, 0, 100) &&
+      zone.width > 0 &&
+      zone.height > 0 &&
+      validColor(zone.color)
+    );
+
+    if (!zonesAreValid) return 'Zone data is damaged';
+
+  }
+
+    // Animation frames.
+  if (data.animation !== undefined && data.animation !== null) {
+
+    const animation = data.animation;
+
+    if (
+      typeof animation !== 'object' ||
+      !Array.isArray(animation.frames) ||
+      animation.frames.length < 1 ||
+      animation.frames.length > MAX_ANIMATION_FRAMES ||
+      !Number.isInteger(animation.activeFrame) ||
+      animation.activeFrame < 0 ||
+      animation.activeFrame >= animation.frames.length
+    ) {
+      return 'Animation data is damaged';
+    }
+
+    const framesAreValid = animation.frames.every(frame => {
+
+      if (!frame || typeof frame !== 'object') return false;
+
+      // Player positions.
+      if (
+        !Array.isArray(frame.positions) ||
+        frame.positions.length > 200 ||
+        !frame.positions.every(position =>
+          position &&
+          typeof position.id === 'string' &&
+          Number.isFinite(position.x) &&
+          Number.isFinite(position.y)
+        )
+      ) return false;
+
+      // Balls.
+      if (
+        !Array.isArray(frame.balls) ||
+        frame.balls.length > 200 ||
+        !frame.balls.every(ball =>
+          ball &&
+          Number.isFinite(ball.x) &&
+          Number.isFinite(ball.y)
+        )
+      ) return false;
+
+      // Frame drawing, group, and zone collections.
+      if (
+        !Array.isArray(frame.drawings) ||
+        frame.drawings.length > 500 ||
+        !Array.isArray(frame.groups) ||
+        frame.groups.length > 200 ||
+        !Array.isArray(frame.zones) ||
+        frame.zones.length > 200
+      ) return false;
+
+      // Curved movement data.
+      if (
+        frame.curvedPassPaths !== undefined &&
+        (
+          !frame.curvedPassPaths ||
+          typeof frame.curvedPassPaths !== 'object' ||
+          Array.isArray(frame.curvedPassPaths) ||
+          !Object.values(frame.curvedPassPaths).every(path =>
+            path &&
+            validNumber(path.cx, -1000, 2000) &&
+            validNumber(path.cy, -1000, 1640)
+          )
+        )
+      ) return false;
+
+      if (
+        frame.curvedPlayerPaths !== undefined &&
+        (
+          !frame.curvedPlayerPaths ||
+          typeof frame.curvedPlayerPaths !== 'object' ||
+          Array.isArray(frame.curvedPlayerPaths) ||
+          !Object.values(frame.curvedPlayerPaths).every(path =>
+            path &&
+            validNumber(path.cx, -1000, 2000) &&
+            validNumber(path.cy, -1000, 1640)
+          )
+        )
+      ) return false;
+
+      if (
+        frame.curvedPlayerIds !== undefined &&
+        (
+          !Array.isArray(frame.curvedPlayerIds) ||
+          frame.curvedPlayerIds.length > 200 ||
+          !frame.curvedPlayerIds.every(id => typeof id === 'string')
+        )
+      ) return false;
+
+      if (
+        frame.curveBallMovementEnabled !== undefined &&
+        typeof frame.curveBallMovementEnabled !== 'boolean'
+      ) return false;
+
+      return true;
+
+    });
+
+    if (!framesAreValid) return 'Animation frame data is damaged';
+
   }
 
   return null;
 
 }
+
 
 
 const importBtn = document.getElementById('importBtn');
@@ -9240,58 +9475,196 @@ async function exportAnimatedVideo(board) {
   };
 
   
+  
   let width = 0;
   let height = 0;
 
-  async function grab() {
-    const canvas = await html2canvas(board, captureOptions);
-    width = canvas.width - (canvas.width % 2);
-    height = canvas.height - (canvas.height % 2);
-    return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  let muxer = null;
+  let encoder = null;
+  let encoderError = null;
+
+  let outputCanvas = null;
+  let outputContext = null;
+
+  let frameNumber = 0;
+  const frameDuration = 1000000 / FPS;
+
+  async function grab(repeat = 1) {
+
+    const captureStart = performance.now();
+
+    const capturedCanvas = await html2canvas(board, captureOptions);
+
+    console.log(
+      `Frame capture: ${(performance.now() - captureStart).toFixed(0)}ms`
+    );
+
+    // Set up the encoder after the first capture establishes dimensions.
+    if (!encoder) {
+
+      width = capturedCanvas.width - (capturedCanvas.width % 2);
+      height = capturedCanvas.height - (capturedCanvas.height % 2);
+
+      muxer = new Mp4Muxer.Muxer({
+        target: new Mp4Muxer.ArrayBufferTarget(),
+        video: { codec: 'avc', width, height },
+        fastStart: 'in-memory'
+      });
+
+      const encoderConfig = {
+        codec: 'avc1.640033',
+        width,
+        height,
+        bitrate: BITRATE,
+        framerate: FPS,
+        latencyMode: 'quality',
+        avc: { format: 'avc' }
+      };
+
+      const support = await VideoEncoder.isConfigSupported(encoderConfig);
+
+      if (!support.supported) {
+        throw new Error('This browser cannot encode H.264 at this size');
+      }
+
+      encoder = new VideoEncoder({
+        output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+        error: e => { encoderError = e; }
+      });
+
+      encoder.configure(encoderConfig);
+
+      outputCanvas = document.createElement('canvas');
+      outputCanvas.width = width;
+      outputCanvas.height = height;
+
+      outputContext = outputCanvas.getContext('2d');
+    }
+
+    // Copy the captured image onto the video canvas.
+    outputContext.fillStyle = PITCH_GREEN;
+    outputContext.fillRect(0, 0, width, height);
+    outputContext.drawImage(capturedCanvas, 0, 0);
+
+    // Encode immediately instead of converting to and storing a PNG.
+    const encodeStart = performance.now();
+    for (let r = 0; r < repeat; r++) {
+
+      const videoFrame = new VideoFrame(outputCanvas, {
+        timestamp: Math.round(frameNumber * frameDuration),
+        duration: Math.round(frameDuration)
+      });
+
+      encoder.encode(videoFrame, {
+        keyFrame: frameNumber % FPS === 0
+      });
+
+      videoFrame.close();
+      frameNumber++;
+
+      if (encoder.encodeQueueSize > 10) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+
+      if (encoderError) {
+        throw encoderError;
+      }
+    }
+
+    console.log(
+      `Frame encoding and waiting: ${(performance.now() - encodeStart).toFixed(0)}ms`
+    );
   }
 
-  function showInterpolated(fromIndex, toIndex, t) {
 
-    const fromMap = new Map(frames[fromIndex].positions.map(p => [p.id, p]));
-    const toMap = new Map(frames[toIndex].positions.map(p => [p.id, p]));
+  
+function showInterpolated(fromIndex, toIndex, t) {
 
-    state.players.forEach(player => {
-      const a = fromMap.get(player.id);
-      const b = toMap.get(player.id);
-      if (!a || !b) return;
+  const fromMap = new Map(frames[fromIndex].positions.map(p => [p.id, p]));
+  const toMap = new Map(frames[toIndex].positions.map(p => [p.id, p]));
 
+  // Get the curved movement paths for this transition.
+  const curvedPlayerPaths = new Map(
+    getAnimationCurvedPlayerDrawings({
+      startFrame: frames[fromIndex],
+      targetFrame: frames[toIndex]
+    }).map(path => [
+      path.playerId,
+      {
+        cx: path.cx / 10,
+        cy: path.cy / 6.4
+      }
+    ])
+  );
+
+  state.players.forEach(player => {
+
+    const a = fromMap.get(player.id);
+    const b = toMap.get(player.id);
+
+    if (!a || !b) return;
+
+    const curve = curvedPlayerPaths.get(player.id);
+
+    if (curve) {
+
+      // Follow the quadratic curved path.
+      const inverse = 1 - t;
+
+      player.x =
+        inverse * inverse * a.x +
+        2 * inverse * t * curve.cx +
+        t * t * b.x;
+
+      player.y =
+        inverse * inverse * a.y +
+        2 * inverse * t * curve.cy +
+        t * t * b.y;
+
+    } else {
+
+      // Normal straight-line movement.
       player.x = a.x + (b.x - a.x) * t;
       player.y = a.y + (b.y - a.y) * t;
 
-      const el = playersLayer.querySelector(`[data-id="${CSS.escape(player.id)}"]`);
-      if (el) {
-        el.style.left = `${player.x}%`;
-        el.style.top = `${player.y}%`;
-      }
-    });
+    }
 
-    const fromBalls = new Map((frames[fromIndex].balls || []).map(b => [b.id, b]));
-    const toBalls = new Map((frames[toIndex].balls || []).map(b => [b.id, b]));
+    const el = playersLayer.querySelector(
+      `[data-id="${CSS.escape(player.id)}"]`
+    );
 
-    state.balls.forEach(ball => {
+    if (el) {
+      el.style.left = `${player.x}%`;
+      el.style.top = `${player.y}%`;
+    }
 
-      const a = fromBalls.get(ball.id);
-      const b = toBalls.get(ball.id);
-      if (!a || !b) return;
+  });
 
-      ball.x = a.x + (b.x - a.x) * t;
-      ball.y = a.y + (b.y - a.y) * t;
+  const fromBalls = new Map((frames[fromIndex].balls || []).map(b => [b.id, b]));
+  const toBalls = new Map((frames[toIndex].balls || []).map(b => [b.id, b]));
 
-      const el = getBallElement(ball.id);
-      if (el) {
-        el.style.left = `${ball.x}%`;
-        el.style.top = `${ball.y}%`;
-      }
+  state.balls.forEach(ball => {
 
-    });
+    const a = fromBalls.get(ball.id);
+    const b = toBalls.get(ball.id);
 
-    renderDrawings();
-  }
+    if (!a || !b) return;
+
+    ball.x = a.x + (b.x - a.x) * t;
+    ball.y = a.y + (b.y - a.y) * t;
+
+    const el = getBallElement(ball.id);
+
+    if (el) {
+      el.style.left = `${ball.x}%`;
+      el.style.top = `${ball.y}%`;
+    }
+
+  });
+
+  renderDrawings();
+}
+
 
   try {
 
@@ -9302,8 +9675,7 @@ async function exportAnimatedVideo(board) {
     applyAnimationFrame(0);
     render();
 
-    const shots = [];
-    shots.push({ blob: await grab(), repeat: Math.round(HOLD_START_MS / 1000 * FPS) });
+    await grab(Math.round(HOLD_START_MS / 1000 * FPS));
 
     for (let index = 1; index < frames.length; index++) {
 
@@ -9313,10 +9685,9 @@ async function exportAnimatedVideo(board) {
       renderDrawings();
 
       // Hold on the planned paths before the move starts.
-      shots.push({
-        blob: await grab(),
-        repeat: Math.round((PREVIEW_HOLD_MS / EXPORT_SPEED) / 1000 * FPS)
-      });
+      await grab(
+        Math.round((PREVIEW_HOLD_MS / EXPORT_SPEED) / 1000 * FPS)
+      );
 
       for (let step = 1; step <= STEPS; step++) {
 
@@ -9327,80 +9698,28 @@ async function exportAnimatedVideo(board) {
           renderDrawings();
         }
 
-        shots.push({ blob: await grab(), repeat: 1 });
+        const isFinalFrame =
+          index === frames.length - 1 && step === STEPS;
+
+        const endHoldFrames = Math.round(HOLD_END_MS / 1000 * FPS);
+
+        await grab(isFinalFrame ? endHoldFrames : 1);
+
         showToast(`Rendering ${index}/${frames.length - 1}: ${step}/${STEPS}`);
       }
     }
 
-    shots[shots.length - 1].repeat = Math.round(HOLD_END_MS / 1000 * FPS);
+    // ---------- Finish H.264 encoding ----------
+    showToast('Finishing video...');
 
-    // ---------- PASS 2: encode H.264 ----------
-    showToast('Encoding video...');
-
-    const muxer = new Mp4Muxer.Muxer({
-      target: new Mp4Muxer.ArrayBufferTarget(),
-      video: { codec: 'avc', width, height },
-      fastStart: 'in-memory'
-    });
-
-    const encoderConfig = {
-      codec: 'avc1.640033',          // H.264 High profile, level 5.1
-      width,
-      height,
-      bitrate: BITRATE,
-      framerate: FPS,
-      latencyMode: 'quality',
-      avc: { format: 'avc' }
-    };
-
-    const support = await VideoEncoder.isConfigSupported(encoderConfig);
-    if (!support.supported) {
-      throw new Error('This browser cannot encode H.264 at this size');
-    }
-
-    let encoderError = null;
-
-    const encoder = new VideoEncoder({
-      output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-      error: e => { encoderError = e; }
-    });
-
-    encoder.configure(encoderConfig);
-
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-
-    let frameNumber = 0;
-    const frameDuration = 1000000 / FPS;
-
-    for (const shot of shots) {
-
-      const bitmap = await createImageBitmap(shot.blob);
-      ctx.fillStyle = PITCH_GREEN;
-      ctx.fillRect(0, 0, width, height);
-      ctx.drawImage(bitmap, 0, 0);
-      bitmap.close();
-
-      for (let r = 0; r < shot.repeat; r++) {
-
-        const videoFrame = new VideoFrame(canvas, {
-          timestamp: Math.round(frameNumber * frameDuration),
-          duration: Math.round(frameDuration)
-        });
-
-        encoder.encode(videoFrame, { keyFrame: frameNumber % FPS === 0 });
-        videoFrame.close();
-        frameNumber++;
-
-        if (encoder.encodeQueueSize > 10) {
-          await new Promise(resolve => setTimeout(resolve, 0));
-        }
-      }
-    }
+    const flushStart = performance.now();
 
     await encoder.flush();
+
+    console.log(
+      `Final encoder flush: ${(performance.now() - flushStart).toFixed(0)}ms`
+    );
+    
     encoder.close();
 
     if (encoderError) throw encoderError;
