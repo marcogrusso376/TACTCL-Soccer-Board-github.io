@@ -1123,6 +1123,17 @@
           required
         >
 
+        <!-- Only shown when creating an account -->
+        <div id="authTermsGroup" class="auth-terms" hidden>
+          <label class="auth-terms-label" for="authTerms">
+            <input type="checkbox" id="authTerms">
+            <span>
+              I am at least 13 years old and I agree to the
+              <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>.
+            </span>
+          </label>
+        </div>
+
         <button type="submit" class="auth-submit" id="authSubmitBtn">
           Log In
         </button>

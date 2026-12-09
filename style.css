@@ -2280,6 +2280,48 @@ button {
   display: none;
 }
 
+/* TERMS AND AGE CHECKBOX */
+
+.auth-terms {
+  margin-top: 6px;
+}
+
+.auth-terms[hidden] {
+  display: none;
+}
+
+.auth-modal .auth-terms-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 8px;
+  color: #c3cedb;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+/* Undo the full-width text input styling for the checkbox */
+.auth-modal .auth-terms-label input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  padding: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.auth-terms-label a {
+  color: #a092f0;
+  font-weight: 700;
+}
+
+.auth-terms-label a:hover {
+  color: white;
+}
+
 /* SUBMIT BUTTON */
 
 .auth-submit {

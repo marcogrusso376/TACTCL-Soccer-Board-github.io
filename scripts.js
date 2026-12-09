@@ -10097,6 +10097,8 @@ const authUsername = document.getElementById('authUsername');
 const authEmailGroup = document.getElementById('authEmailGroup');
 const authEmail = document.getElementById('authEmail');
 const authPassword = document.getElementById('authPassword');
+const authTermsGroup = document.getElementById('authTermsGroup');
+const authTerms = document.getElementById('authTerms');
 
 let isSignUpMode = false;
 
@@ -10582,6 +10584,10 @@ function updateAuthModal() {
   authEmailGroup.hidden = !isSignUpMode;
   authEmail.required = isSignUpMode;
 
+  // Only require the age and terms checkbox during account creation.
+  authTermsGroup.hidden = !isSignUpMode;
+  authTerms.required = isSignUpMode;
+
   authPassword.autocomplete = isSignUpMode
     ? 'new-password'
     : 'current-password';
@@ -10939,6 +10945,12 @@ authForm.addEventListener('submit', async event => {
     return;
   }
 
+  // New accounts must confirm their age and accept the terms.
+  if (isSignUpMode && !authTerms.checked) {
+    showToast('Please confirm you are 13 or older and agree to the Terms of Service.');
+    return;
+  }
+
   authSubmitBtn.disabled = true;
   authSubmitBtn.textContent = 'Please wait...';
 
@@ -10958,7 +10970,10 @@ authForm.addEventListener('submit', async event => {
 
         options: {
           data: {
-            username: username
+            username: username,
+            age_confirmed_13_plus: true,
+            terms_accepted: true,
+            terms_accepted_at: new Date().toISOString()
           }
         }
 
