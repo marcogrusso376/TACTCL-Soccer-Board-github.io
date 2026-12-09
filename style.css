@@ -159,12 +159,16 @@ button {
   padding: 9px 13px;
   font-size: 12px;
   font-weight: 700;
-  transition: .15s ease;
+  transition: transform 0.18s ease;
+}
+
+.btn:hover {
+  transform: scale(1.08);
 }
 
 .btn-quiet {
   background: transparent;
-  border-color: #3a485a;
+  border-color: #000000;
   color: #dce4ed;
 }
 
@@ -387,6 +391,14 @@ button {
   font-size: 10px;
   font-weight: 700;
   text-align: left;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+/* Board tools: halfway between normal and selected on hover */
+.tool-button:not(.active):hover {
+  background: color-mix(in srgb, var(--button), #c3cbd6 50%);
+  border-color: color-mix(in srgb, #e5e9ee, #37259a 50%);
+  color: color-mix(in srgb, #657184, #171044 50%);
 }
 
 .tool-button .shortcut-hint {
@@ -573,8 +585,8 @@ button {
 /* Floating TACTCL tool indicator above the native mouse cursor */
 .tool-cursor-indicator {
   position: fixed;
-  width: 12px;
-  height: 12px;
+  width: 18px;
+  height: 18px;
   pointer-events: none;
   z-index: 99999;
   display: none;
@@ -821,6 +833,15 @@ button {
   line-height: 1;
   touch-action: none;
   z-index: 6;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transform-origin: center;
+  transition: scale 0.16s ease;
+}
+
+/* Subtle hover animation for player markers */
+.player:hover {
+  transform: translate(-50%, -50%) scale(1.12);
+  transform-origin: center center;
 }
 
 /*Player specfic colors */
@@ -846,6 +867,11 @@ button {
   outline: 3px solid #fff;
   box-shadow: 0 0 0 5px var(--blue), 0 3px 9px #10203066;
   z-index: 8;
+}
+
+/* Subtle hover animation for all player markers */
+.player:hover {
+  scale: 1.12;
 }
 
 /* Player name underneath their marker. */
@@ -1454,6 +1480,11 @@ button {
   height: 7cqw;
   font-size: 4cqw;
   transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.pitch-stage.vertical .player:hover {
+  transform: translate(-50%, -50%) rotate(90deg) scale(1.12);
+  transform-origin: center center;
 }
 
 .pitch-stage.vertical .player-label {
@@ -3740,4 +3771,482 @@ button {
     padding: 6px;
   }
 
+}
+
+/* ==================== LEGAL FOOTER ==================== */
+
+.site-footer {
+  margin-top: auto;
+  padding-top: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  color: #ffffff;
+  font-size: 9px;
+}
+
+.site-footer-copyright {
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.site-footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.site-footer-links a,
+.site-footer-links a:visited {
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+.site-footer-links a:hover {
+  color: #ffffff;
+  opacity: 0.7;
+  text-decoration: underline;
+}
+
+
+/* =========================================================
+   TACTCL CUSTOM DROPDOWNS
+   ========================================================= */
+
+/* Hide the original selects without removing them. */
+.tactcl-native-select {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+/* Shared dropdown container */
+.tactcl-dropdown {
+  position: relative;
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* Toolbar dropdown sizing */
+.tactcl-dropdown-toolbar {
+  min-width: 110px;
+  width: auto;
+}
+
+/* Formation dropdown sizing */
+.tactcl-dropdown-formation {
+  width: 100%;
+}
+
+/* Main dropdown button */
+.tactcl-dropdown-trigger {
+  width: 100%;
+  min-height: 42px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  padding: 9px 12px;
+
+  background: #ebeaf0;
+  color: var(--navy);
+
+  border: 1px solid #344b68;
+  border-radius: 8px;
+
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.tactcl-dropdown-trigger:hover {
+  background: #b6bbd8;
+  border-color: var(--navy);
+}
+
+.tactcl-dropdown-trigger:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Dropdown arrow */
+.tactcl-dropdown-arrow {
+  font-size: 17px;
+  line-height: 1;
+  color: var(--navy);
+
+  transition: transform 0.18s ease;
+}
+
+.tactcl-dropdown.is-open .tactcl-dropdown-arrow {
+  transform: rotate(180deg);
+  color: #000000;
+}
+
+/* Dropdown options panel */
+.tactcl-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+
+  width: 100%;
+  min-width: 100%;
+  max-height: 260px;
+  overflow-y: auto;
+
+  padding: 5px;
+
+  background: #ffffff;
+  border: 1px solid #344b68;
+  border-radius: 9px;
+
+  box-shadow: 0 10px 28px #0b142555;
+
+  z-index: 1000;
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+
+  transform: translateY(-7px) scale(0.98);
+  transform-origin: top center;
+
+  transition:
+    opacity 0.17s ease,
+    transform 0.17s ease,
+    visibility 0.17s ease;
+}
+
+/* Opening animation */
+.tactcl-dropdown.is-open .tactcl-dropdown-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+
+  transform: translateY(0) scale(1);
+}
+
+.tactcl-dropdown.is-open {
+  z-index: 1001;
+}
+
+/* Individual options */
+.tactcl-dropdown-option {
+  width: 100%;
+
+  display: block;
+  padding: 10px 11px;
+
+  border: 0;
+  border-radius: 6px;
+
+  background: transparent;
+  color: #000000;
+
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background 0.14s ease,
+    color 0.14s ease;
+}
+
+/* Hovered option */
+.tactcl-dropdown-option:hover {
+  background: #c1cedc;
+  color: rgb(0, 0, 0);
+}
+
+/* Currently selected option */
+.tactcl-dropdown-option.is-selected {
+  background: color-mix(in srgb, var(--blue) 28%, #17263a);
+  color: white;
+}
+
+/* Selected option hover */
+.tactcl-dropdown-option.is-selected:hover {
+  background: color-mix(in srgb, var(--blue) 45%, #17263a);
+}
+
+/* Animation speed dropdown sizing */
+.tactcl-dropdown-speed {
+  width: auto;
+  min-width: 76px;
+}
+
+/* Position options above the speed button */
+.tactcl-dropdown-speed .tactcl-dropdown-menu {
+  top: auto !important;
+  bottom: calc(100% + 7px) !important;
+
+  transform: translateY(7px) scale(0.98);
+  transform-origin: bottom center;
+}
+
+/* Animate options upward */
+.tactcl-dropdown-speed.is-open .tactcl-dropdown-menu {
+  transform: translateY(0) scale(1);
+}
+
+/* Restore the original top navigation button borders */
+.top-actions .btn-quiet {
+  border: 1px solid #3a485a;
+}
+
+.top-actions .btn-quiet:hover {
+  border-color: #53677f;
+}
+
+/* ==================== TACTCL CUSTOM DIALOGS ==================== */
+
+.tactcl-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(7, 13, 25, 0.78);
+  backdrop-filter: blur(6px);
+  opacity: 1;
+  transition: opacity 0.18s ease;
+}
+
+.tactcl-dialog-overlay[hidden] {
+  display: none;
+}
+
+.tactcl-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  padding: 30px;
+  border: 1px solid #3a5675;
+  border-radius: 13px;
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.48);
+  animation: tactclDialogEnter 0.2s ease both;
+}
+
+@keyframes tactclDialogEnter {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.tactcl-dialog-brand {
+  margin-bottom: 17px;
+  color: #fff;
+  font-family: Manrope, sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+}
+
+.tactcl-dialog-brand span {
+  color: #9eacbd;
+  font-weight: 600;
+}
+
+.tactcl-dialog h2 {
+  margin: 0 34px 8px 0;
+  color: #fff;
+  font-family: Manrope, sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.tactcl-dialog p {
+  margin: 0 0 22px;
+  color: #9eacbd;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.tactcl-dialog input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 13px;
+  border: 1px solid #3a485a;
+  border-radius: 7px;
+  outline: none;
+  background: #1c2a40;
+  color: #fff;
+  font: 13px 'DM Sans', sans-serif;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tactcl-dialog input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(131, 108, 225, 0.18);
+}
+
+.tactcl-dialog input::placeholder { color: #8290a3; }
+.tactcl-dialog input[hidden] { display: none; }
+.tactcl-dialog input.dialog-invalid { border-color: #e16c6c; }
+
+.tactcl-dialog-close {
+  position: absolute;
+  top: 15px;
+  right: 16px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #9eacbd;
+  font-size: 23px;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.tactcl-dialog-close:hover { background: #24364b; color: #fff; }
+
+.tactcl-dialog-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tactcl-dialog-choices[hidden] { display: none; }
+
+.tactcl-dialog-choice {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #3a5675;
+  border-radius: 8px;
+  background: #1c2f49;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.tactcl-dialog-choice:hover {
+  transform: translateY(-1px);
+  border-color: var(--blue);
+  background: #294565;
+}
+
+.tactcl-dialog-choice-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 7px;
+  background: rgba(131, 108, 225, 0.2);
+  color: #c5baff;
+  font-size: 19px;
+}
+
+.tactcl-dialog-choice strong,
+.tactcl-dialog-choice small { display: block; }
+.tactcl-dialog-choice strong { margin-bottom: 3px; font-size: 13px; }
+.tactcl-dialog-choice small { color: #aab8ca; font-size: 11px; }
+
+.tactcl-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+.tactcl-dialog-actions button {
+  min-height: 38px;
+  padding: 0 15px;
+  border-radius: 7px;
+  font: 700 12px 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.tactcl-dialog-cancel {
+  border: 1px solid #3a485a;
+  background: transparent;
+  color: #dce4ed;
+}
+
+.tactcl-dialog-cancel:hover { background: #24364b; }
+
+.tactcl-dialog-confirm {
+  border: 1px solid transparent;
+  background: var(--blue);
+  color: #fff;
+}
+
+.tactcl-dialog-confirm:hover { background: #705bd0; transform: translateY(-1px); }
+
+@media (max-width: 480px) {
+  .tactcl-dialog { padding: 25px 21px; }
+  .tactcl-dialog h2 { font-size: 20px; }
+}
+
+
+/* =========================================================
+   SIDEBAR SPACING AND VIEWPORT FIT
+   ========================================================= */
+
+/* Slightly tighten the overall sidebar layout */
+.sidebar {
+  padding-top: 17px;
+  padding-bottom: 10px;
+  gap: 14px;
+}
+
+/* Reduce spacing beneath sidebar sections */
+.sidebar-section {
+  padding-bottom: 10px;
+}
+
+/* Bring the three main toggles closer together */
+.switch-row {
+  margin-top: 10px;
+}
+
+/* Give the third toggle a little breathing room
+   before the footer divider */
+.sidebar-section:has(#showAllPlayerNamesToggle) .site-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  gap: 6px;
+}
+
+/* Remove the unwanted line underneath Privacy Policy */
+.sidebar-section:has(.site-footer) {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* Tighten footer link spacing */
+.site-footer-links {
+  gap: 4px;
 }

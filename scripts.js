@@ -632,15 +632,20 @@ let state = {
 // Keep the floating tool indicator consistent with the six main tools.
 function updatePitchCursor() {
 
-  let cursorImage = 'select.svg';
+  if (state.tool === 'select') {
+    toolCursorIndicator.style.display = 'none';
+    toolCursorIndicator.removeAttribute('src');
+    return;
+  }
 
-  // Map internal tool states to their main toolbar tool.
+  let cursorImage = 'add.svg';
+
   if (['add', 'player', 'ball', 'cone'].includes(state.tool)) {
     cursorImage = 'add.svg';
   } else if (['arrow', 'draw'].includes(state.tool)) {
     cursorImage = 'draw.svg';
   } else if (state.tool === 'text') {
-  cursorImage = 'text.svg';
+    cursorImage = 'text.svg';
   } else if (state.tool === 'eraser') {
     cursorImage = 'eraser.svg';
   } else if (state.tool === 'group') {
@@ -650,9 +655,7 @@ function updatePitchCursor() {
   }
 
   toolCursorIndicator.src = `images/${cursorImage}`;
-
 }
-
 // Create the floating tool symbol.
 const toolCursorIndicator = document.createElement('img');
 
@@ -668,7 +671,13 @@ pitch.addEventListener('pointermove', event => {
 
   if (event.pointerType !== 'mouse') return;
 
-  toolCursorIndicator.style.left = `${event.clientX + 5}px`;
+  // Never display an indicator for Select.
+  if (state.tool === 'select') {
+    toolCursorIndicator.style.display = 'none';
+    return;
+  }
+
+  toolCursorIndicator.style.left = `${event.clientX + 8}px`;
   toolCursorIndicator.style.top = `${event.clientY - 5}px`;
 
   toolCursorIndicator.style.display = 'block';
@@ -2833,9 +2842,15 @@ function captureBoardState() {
 
     teamColors: state.teamColors,
 
+    goalkeeperColors: deepCopy(state.goalkeeperColors),
+
     fieldOrientation: state.fieldOrientation,
 
     fieldSize: state.fieldSize,
+
+    fieldView: state.fieldView,
+
+    boardName: state.boardName,
 
     balls: state.balls,
 
@@ -2889,6 +2904,121 @@ function showToast(message) {
 
   }, 1800);
 
+}
+
+
+/* =========================================================
+   TACTCL CUSTOM DIALOGS
+   Replaces browser prompts with in-page dialogs.
+   ========================================================= */
+
+function openTactclDialog({
+  title,
+  description = '',
+  mode = 'text',
+  defaultValue = '',
+  placeholder = '',
+  confirmText = 'Save',
+  options = []
+}) {
+
+  const overlay = document.getElementById('tactclDialogOverlay');
+  const heading = document.getElementById('tactclDialogTitle');
+  const message = document.getElementById('tactclDialogDescription');
+  const input = document.getElementById('tactclDialogInput');
+  const choices = document.getElementById('tactclDialogChoices');
+  const confirmBtn = document.getElementById('tactclDialogConfirm');
+  const cancelBtn = document.getElementById('tactclDialogCancel');
+  const closeBtn = document.getElementById('tactclDialogClose');
+
+  heading.textContent = title;
+  message.textContent = description;
+  input.value = defaultValue;
+  input.placeholder = placeholder;
+  input.hidden = mode !== 'text';
+  choices.hidden = mode !== 'choice';
+  choices.innerHTML = '';
+  confirmBtn.textContent = confirmText;
+  confirmBtn.hidden = mode === 'choice';
+
+  let finishDialog;
+
+  if (mode === 'choice') {
+    options.forEach(option => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tactcl-dialog-choice';
+      button.innerHTML = `<span class="tactcl-dialog-choice-icon">${option.icon || ''}</span><span><strong>${option.label}</strong><small>${option.description || ''}</small></span>`;
+      button.addEventListener('click', () => finishDialog(option.value));
+      choices.appendChild(button);
+    });
+  }
+
+  overlay.hidden = false;
+  document.body.classList.add('dialog-open');
+
+  return new Promise(resolve => {
+    let settled = false;
+
+    function finish(value) {
+      if (settled) return;
+      settled = true;
+      overlay.hidden = true;
+      document.body.classList.remove('dialog-open');
+      cleanup();
+      resolve(value);
+    }
+
+    finishDialog = finish;
+
+    function onConfirm() {
+      const value = input.value.trim();
+      if (!value) {
+        input.focus();
+        input.classList.add('dialog-invalid');
+        return;
+      }
+      finish(value);
+    }
+
+    function onKeyDown(event) {
+      if (event.key === 'Escape') finish(null);
+      if (event.key === 'Enter' && mode === 'text') {
+        event.preventDefault();
+        onConfirm();
+      }
+    }
+
+    function onOverlayClick(event) {
+      if (event.target === overlay) finish(null);
+    }
+
+    function cleanup() {
+      confirmBtn.removeEventListener('click', onConfirm);
+      cancelBtn.removeEventListener('click', onCancel);
+      closeBtn.removeEventListener('click', onCancel);
+      overlay.removeEventListener('click', onOverlayClick);
+      document.removeEventListener('keydown', onKeyDown);
+      input.removeEventListener('input', clearInvalid);
+    }
+
+    function onCancel() { finish(null); }
+    function clearInvalid() { input.classList.remove('dialog-invalid'); }
+
+    confirmBtn.addEventListener('click', onConfirm);
+    cancelBtn.addEventListener('click', onCancel);
+    closeBtn.addEventListener('click', onCancel);
+    overlay.addEventListener('click', onOverlayClick);
+    document.addEventListener('keydown', onKeyDown);
+    input.addEventListener('input', clearInvalid);
+
+    if (mode === 'text') {
+      requestAnimationFrame(() => {
+        input.focus();
+        input.select();
+      });
+    }
+  });
 }
 
 /*setup player numbers*/
@@ -3235,6 +3365,7 @@ function render() {
   // Update the animation buttons.
   updateAnimationControls();
 
+  syncCustomDropdowns();
   // Automatically save changes to the board.
   scheduleAutoSave();
 
@@ -3440,7 +3571,7 @@ function onPlayerPointerDown(event) {
     ) {
 
       state.selectedId = id;
-      state.activeTeam = player.team;
+      //state.activeTeam = player.team;
 
       drag = {
         type: 'players',
@@ -3480,7 +3611,7 @@ function onPlayerPointerDown(event) {
     state.selectedBallId = null;
     state.selectedBallIds = [];
 
-    state.activeTeam = player.team;
+    //state.activeTeam = player.team;
 
 
   // Find the closest ball that is close enough to be attached.
@@ -8684,19 +8815,22 @@ document.getElementById('boardName').addEventListener(
   'click',
   () => {
 
-    const name = prompt(
-      'Name this tactic:',
-      state.boardName
-    );
+    openTactclDialog({
+      title: 'Name Your Board',
+      description: 'Give this tactical board a name.',
+      defaultValue: state.boardName,
+      placeholder: 'Enter board name',
+      confirmText: 'Save Name'
+    }).then(name => {
 
-    if (name && name.trim()) {
+      if (!name) return;
 
-      state.boardName = name.trim();
+      state.boardName = name;
 
       document.getElementById('boardName').textContent =
         state.boardName;
 
-    }
+    });
 
   }
 );
@@ -9180,7 +9314,14 @@ function validateSavedData(data) {
 
 }
 
+async function deleteTacticPreview(filePath) {
+  const { error } = await supabaseClient
+    .storage
+    .from('tactic-previews')
+    .remove([filePath]);
 
+  if (error) throw error;
+}
 
 const importBtn = document.getElementById('importBtn');
 const importFile = document.getElementById('importFile');
@@ -9436,7 +9577,7 @@ function loadSaved() {
 
 
 //Export Video
-async function exportAnimatedVideo(board) {
+async function exportAnimatedVideo(board, exportName = state.boardName) {
 
   if (typeof VideoEncoder === 'undefined' || typeof Mp4Muxer === 'undefined') {
     showToast('Video export needs a recent Chrome/Edge and the mp4-muxer script');
@@ -9731,7 +9872,7 @@ function showInterpolated(fromIndex, toIndex, t) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
 
-    const safeName = state.boardName
+    const safeName = exportName
       .replace(/[^a-z0-9]/gi, '-')
       .replace(/-+/g, '-')
       .replace(/^-|-$/g, '');
@@ -9796,26 +9937,51 @@ document.getElementById('exportBtn').addEventListener(
     saveActiveFrame();
 
     // Offer animated export when multiple frames exist.
+    let exportName;
     if (state.animation && state.animation.frames.length > 1) {
 
-      const exportChoice = window.prompt(
-        'Choose export format:\n\n1 = Video (MP4)\n2 = Static PNG'
-      );
+      const exportChoice = await openTactclDialog({
+        title: 'Export Your Board',
+        description: 'Choose the format you want to export.',
+        mode: 'choice',
+        options: [
+          { value: 'mp4', label: 'Video (MP4)', description: 'Export your animated tactical board.', icon: '▶' },
+          { value: 'png', label: 'Image (PNG)', description: 'Export a still image of the current board.', icon: '▧' }
+        ]
+      });
 
-      if (exportChoice === '1') {
-        await exportAnimatedVideo(board);
+      if (!exportChoice) return;
+
+      exportName = await openTactclDialog({
+        title: `Name Your ${exportChoice.toUpperCase()} Export`,
+        description: 'Choose the filename for your download.',
+        defaultValue: state.boardName,
+        placeholder: 'Enter export name',
+        confirmText: 'Export'
+      });
+
+      if (!exportName) return;
+
+      if (exportChoice === 'mp4') {
+        await exportAnimatedVideo(board, exportName);
         return;
       }
 
-      if (exportChoice === '2') {
-        // Continue to the existing static PNG export below.
-      } else if (exportChoice === null) {
-        return;
-      } else {
-        showToast('Invalid export selection');
-        return;
-      }
+    }
 
+    // Ask for a filename before exporting a static PNG.
+    let pngExportName;
+    if (!(state.animation && state.animation.frames.length > 1)) {
+      pngExportName = await openTactclDialog({
+        title: 'Name Your PNG Export',
+        description: 'Choose the filename for your image download.',
+        defaultValue: state.boardName,
+        placeholder: 'Enter export name',
+        confirmText: 'Export PNG'
+      });
+      if (!pngExportName) return;
+    } else {
+      pngExportName = exportName;
     }
 
     // Otherwise export a static PNG.
@@ -9841,7 +10007,7 @@ document.getElementById('exportBtn').addEventListener(
 
       const link = document.createElement('a');
 
-      const safeName = state.boardName
+      const safeName = pngExportName
         .replace(/[^a-z0-9]/gi, '-')
         .replace(/-+/g, '-')
         .replace(/^-|-$/g, '');
@@ -9965,6 +10131,237 @@ function updateAccountButton(user) {
 
 }
 
+
+/* =========================================================
+   CUSTOM TACTCL DROPDOWNS
+   Game Format, Pitch View, Home Formation, Away Formation
+   ========================================================= */
+
+function closeCustomDropdowns(except = null) {
+
+  document.querySelectorAll('.tactcl-dropdown.is-open').forEach(dropdown => {
+
+    if (dropdown === except) return;
+
+    dropdown.classList.remove('is-open');
+
+    dropdown.querySelector('.tactcl-dropdown-trigger')
+      ?.setAttribute('aria-expanded', 'false');
+
+  });
+
+}
+
+
+function updateCustomDropdownDisplay(select) {
+
+  const dropdown = select.nextElementSibling;
+
+  if (!dropdown?.classList.contains('tactcl-dropdown')) return;
+
+  const label = dropdown.querySelector('.tactcl-dropdown-label');
+
+  if (label) {
+    label.textContent =
+      select.selectedOptions[0]?.textContent || 'Select';
+  }
+
+  dropdown.querySelectorAll('.tactcl-dropdown-option').forEach(option => {
+
+    const selected = option.dataset.value === select.value;
+
+    option.classList.toggle('is-selected', selected);
+
+    option.setAttribute('aria-selected', String(selected));
+
+  });
+
+}
+
+
+function buildCustomDropdownOptions(select) {
+
+  const dropdown = select.nextElementSibling;
+
+  if (!dropdown?.classList.contains('tactcl-dropdown')) return;
+
+  const menu = dropdown.querySelector('.tactcl-dropdown-menu');
+
+  menu.innerHTML = '';
+
+  Array.from(select.options).forEach(nativeOption => {
+
+    const option = document.createElement('button');
+
+    option.type = 'button';
+
+    option.className = 'tactcl-dropdown-option';
+
+    option.setAttribute('role', 'option');
+
+    option.dataset.value = nativeOption.value;
+
+    option.textContent = nativeOption.textContent;
+
+    option.addEventListener('click', event => {
+
+      event.stopPropagation();
+
+      select.value = nativeOption.value;
+
+      select.dispatchEvent(
+        new Event('change', { bubbles: true })
+      );
+
+      updateCustomDropdownDisplay(select);
+
+      closeCustomDropdowns();
+
+      dropdown.querySelector('.tactcl-dropdown-trigger').focus();
+
+    });
+
+    menu.appendChild(option);
+
+  });
+
+  updateCustomDropdownDisplay(select);
+
+}
+
+
+function initializeCustomDropdowns() {
+
+  const dropdownIds = [
+    'fieldSizeSelect',
+    'fieldViewSelect',
+    'formationSelect',
+    'awayFormationSelect',
+    'animationSpeed'
+  ];
+
+  dropdownIds.forEach(id => {
+
+    const select = document.getElementById(id);
+
+    if (!select || select.dataset.customDropdownReady) return;
+
+    select.dataset.customDropdownReady = 'true';
+
+    const dropdown = document.createElement('div');
+
+    dropdown.className = 'tactcl-dropdown';
+
+    if (select.id === 'animationSpeed') {
+      dropdown.classList.add('tactcl-dropdown-speed');
+    } else if (select.classList.contains('field-size-select')) {
+      dropdown.classList.add('tactcl-dropdown-toolbar');
+    } else {
+      dropdown.classList.add('tactcl-dropdown-formation');
+    }
+
+    const trigger = document.createElement('button');
+
+    trigger.type = 'button';
+
+    trigger.className = 'tactcl-dropdown-trigger';
+
+    trigger.setAttribute('aria-haspopup', 'listbox');
+
+    trigger.setAttribute('aria-expanded', 'false');
+
+    trigger.innerHTML = `
+      <span class="tactcl-dropdown-label"></span>
+      <span class="tactcl-dropdown-arrow" aria-hidden="true">⌄</span>
+    `;
+
+    const menu = document.createElement('div');
+
+    menu.className = 'tactcl-dropdown-menu';
+
+    menu.id = `${id}CustomMenu`;
+
+    menu.setAttribute('role', 'listbox');
+
+    trigger.setAttribute('aria-controls', menu.id);
+
+    dropdown.appendChild(trigger);
+
+    dropdown.appendChild(menu);
+
+    select.insertAdjacentElement('afterend', dropdown);
+
+    // Keep the original select available to existing JavaScript.
+    select.classList.add('tactcl-native-select');
+
+    select.tabIndex = -1;
+
+    trigger.addEventListener('click', event => {
+
+      event.stopPropagation();
+
+      const shouldOpen = !dropdown.classList.contains('is-open');
+
+      closeCustomDropdowns(dropdown);
+
+      dropdown.classList.toggle('is-open', shouldOpen);
+
+      trigger.setAttribute('aria-expanded', String(shouldOpen));
+
+    });
+
+    select.addEventListener('change', () => {
+      updateCustomDropdownDisplay(select);
+    });
+
+    // Formation options change when Game Format changes.
+    const observer = new MutationObserver(() => {
+      buildCustomDropdownOptions(select);
+    });
+
+    observer.observe(select, {
+      childList: true,
+      subtree: true
+    });
+
+    buildCustomDropdownOptions(select);
+
+  });
+
+  // Close menus when clicking elsewhere.
+  document.addEventListener('click', event => {
+
+    if (!event.target.closest('.tactcl-dropdown')) {
+      closeCustomDropdowns();
+    }
+
+  });
+
+  // Escape closes any open dropdown.
+  document.addEventListener('keydown', event => {
+
+    if (event.key === 'Escape') {
+      closeCustomDropdowns();
+    }
+
+  });
+
+}
+
+
+function syncCustomDropdowns() {
+
+  document.querySelectorAll('.tactcl-native-select').forEach(select => {
+    updateCustomDropdownDisplay(select);
+  });
+
+}
+
+
+// Initialize after the existing application code.
+initializeCustomDropdowns();
+
+
 // Check for an existing session when TACTCL opens.
 supabaseClient.auth.getSession().then(({ data, error }) => {
 
@@ -10028,12 +10425,7 @@ async function uploadTacticPreview() {
   }
 
   // Get the public image URL.
-  const { data } = supabaseClient
-    .storage
-    .from('tactic-previews')
-    .getPublicUrl(filePath);
-
-  return data.publicUrl;
+  return filePath;
 
 }
 
@@ -10048,7 +10440,7 @@ async function updateCloudTactic() {
   try {
 
     // Capture an updated screenshot.
-    const previewUrl = await uploadTacticPreview();
+    const previewPath = await uploadTacticPreview();
 
     // Update the existing database entry.
     const { error } = await supabaseClient
@@ -10057,7 +10449,7 @@ async function updateCloudTactic() {
         name: state.boardName,
         data: {
           ...buildSavePayload(),
-          previewUrl: previewUrl
+          previewPath: previewPath
         }
       })
       .eq('id', currentCloudTacticId)
@@ -10131,7 +10523,7 @@ document.getElementById('saveCloudBtn').addEventListener('click', async () => {
     document.getElementById('boardName').textContent = uniqueName;
 
     // Capture and upload the board screenshot.
-    const previewUrl = await uploadTacticPreview();
+    const previewPath = await uploadTacticPreview();
 
     // Save the tactic along with its screenshot URL.
     const { error } = await supabaseClient
@@ -10141,7 +10533,7 @@ document.getElementById('saveCloudBtn').addEventListener('click', async () => {
         name: state.boardName,
         data: {
           ...buildSavePayload(),
-          previewUrl: previewUrl
+          previewPath: previewPath
         }
       });
 
@@ -10277,8 +10669,13 @@ myTacticsBtn.addEventListener('click', async () => {
     previewImage.className = 'saved-tactic-preview';
     previewImage.alt = `${tactic.name} preview`;
 
-    if (tactic.data?.previewUrl) {
-      previewImage.src = tactic.data.previewUrl;
+    if (tactic.data?.previewPath || tactic.data?.previewUrl) {
+      getTacticPreviewUrl(tactic.data).then(previewUrl => {
+        if (previewUrl && previewImage.isConnected) {
+          previewImage.src = previewUrl;
+          previewImage.hidden = false;
+        }
+      });
     } else {
       previewImage.hidden = true;
     }
@@ -10298,16 +10695,17 @@ myTacticsBtn.addEventListener('click', async () => {
 
       event.stopPropagation();
 
-      const newName = prompt('Enter a new name for this tactic:', tactic.name);
+      const newName = await openTactclDialog({
+        title: 'Rename Saved Tactic',
+        description: 'Choose a new name for this saved board.',
+        defaultValue: tactic.name,
+        placeholder: 'Enter tactic name',
+        confirmText: 'Save Changes'
+      });
 
-      if (newName === null) return;
+      if (!newName) return;
 
-      const trimmedName = newName.trim();
-
-      if (!trimmedName) {
-        showToast('Tactic name cannot be empty');
-        return;
-      }
+      const trimmedName = newName;
 
       const { error } = await supabaseClient
         .from('tactics')
@@ -10435,6 +10833,39 @@ myTacticsBtn.addEventListener('click', async () => {
   });
 
 });
+
+// Get the preview image URL for a saved cloud tactic.
+async function getTacticPreviewUrl(tacticData) {
+
+  const filePath =
+    tacticData.previewPath || tacticData.previewUrl;
+
+  if (!filePath) {
+    return null;
+  }
+
+  // Older saves may already contain a complete image URL.
+  if (/^https?:\/\//i.test(filePath)) {
+    return filePath;
+  }
+
+  // Generate a temporary URL for the stored screenshot.
+  const { data, error } = await supabaseClient
+    .storage
+    .from('tactic-previews')
+    .createSignedUrl(filePath, 3600);
+
+  if (error) {
+    console.error('Could not load tactic preview:', {
+      filePath,
+      error
+    });
+    return null;
+  }
+
+  return data.signedUrl;
+
+}
 
 // Close the My Tactics window.
 closeMyTacticsBtn.addEventListener('click', () => {

@@ -340,6 +340,19 @@
           </span>
         </label>
 
+        <footer class="site-footer">
+
+          <span class="site-footer-copyright">
+            © 2026 TACTCL Soccer Technology
+          </span>
+
+          <div class="site-footer-links">
+            <a href="terms.html">Terms of Service</a>
+            <a href="privacy.html">Privacy Policy</a>
+          </div>
+
+        </footer>
+
         <!-- ARROW TYPES (shown only when the toggle is on) -->
         <div class="group-panel" id="standardsPanel" hidden>
 
@@ -1149,6 +1162,26 @@
 
   </div>
 
+  <!-- TACTCL CUSTOM DIALOG -->
+  <div class="tactcl-dialog-overlay" id="tactclDialogOverlay" hidden>
+    <div class="tactcl-dialog" role="dialog" aria-modal="true" aria-labelledby="tactclDialogTitle">
+      <button type="button" class="tactcl-dialog-close" id="tactclDialogClose" aria-label="Close dialog">&times;</button>
+
+      <div class="tactcl-dialog-brand">TACTCL <span>SOCCER</span></div>
+
+      <h2 id="tactclDialogTitle">Name Your Board</h2>
+      <p id="tactclDialogDescription"></p>
+
+      <input type="text" id="tactclDialogInput" maxlength="60" placeholder="Enter a name" hidden>
+
+      <div class="tactcl-dialog-choices" id="tactclDialogChoices" hidden></div>
+
+      <div class="tactcl-dialog-actions">
+        <button type="button" class="tactcl-dialog-cancel" id="tactclDialogCancel">Cancel</button>
+        <button type="button" class="tactcl-dialog-confirm" id="tactclDialogConfirm">Save</button>
+      </div>
+    </div>
+  </div>
 
   <!-- =====================================================
        7. NOTIFICATION MESSAGE
