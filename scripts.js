@@ -4205,6 +4205,9 @@ pitch.addEventListener('pointermove', event => {
       point.y - selectionBox.start.y
     );
 
+    // Show the selection rectangle once the user starts dragging.
+    selectionBox.element.style.visibility = 'visible';
+
     // Update the visible selection rectangle.
     selectionBox.element.style.left = `${left}%`;
     selectionBox.element.style.top = `${top}%`;
@@ -5105,6 +5108,7 @@ pitch.addEventListener('pointerdown', event => {
     box.style.pointerEvents = 'none';
     box.style.zIndex = '50';
     box.style.boxSizing = 'border-box';
+    box.style.visibility = 'hidden';
 
     pitch.appendChild(box);
 
@@ -10116,9 +10120,12 @@ const myTacticsList = document.getElementById('myTacticsList');
 let currentUser = null;
 
 // Update the header button when login status changes.
+// Update the header buttons when login status changes.
 function updateAccountButton(user) {
 
   currentUser = user;
+
+  const saveCloudBtn = document.getElementById('saveCloudBtn');
 
   if (user) {
     loginBtn.textContent = 'Account';
@@ -10126,9 +10133,13 @@ function updateAccountButton(user) {
     accountDropdownUsername.textContent =
       user.user_metadata?.username || 'Your Account';
 
+    saveCloudBtn.hidden = false;
+
   } else {
     loginBtn.textContent = 'Log In';
     accountDropdown.hidden = true;
+
+    saveCloudBtn.hidden = true;
   }
 
 }
@@ -10692,6 +10703,53 @@ myTacticsBtn.addEventListener('click', async () => {
     const tacticDate = document.createElement('p');
     tacticDate.textContent = new Date(tactic.created_at).toLocaleDateString();
 
+
+    // Create a share link for this tactic.
+    const shareBtn = document.createElement('button');
+    shareBtn.textContent = 'Share';
+    shareBtn.className = 'saved-tactic-share';
+
+    shareBtn.addEventListener('click', async event => {
+
+      event.stopPropagation();
+
+      shareBtn.disabled = true;
+      shareBtn.textContent = 'Creating...';
+
+      const { data: shareData, error } = await supabaseClient
+        .from('tactic_shares')
+        .insert({
+          tactic_id: tactic.id,
+          owner_id: currentUser.id
+        })
+        .select('token')
+        .single();
+
+      if (error) {
+        console.error('Could not create share link:', error);
+        showToast('Could not create share link.');
+        shareBtn.disabled = false;
+        shareBtn.textContent = 'Share';
+        return;
+      }
+
+      const shareUrl = new URL(window.location.href);
+      shareUrl.searchParams.set('share', shareData.token);
+
+      try {
+        await navigator.clipboard.writeText(shareUrl.toString());
+        showToast('Share link copied!');
+      } catch (copyError) {
+        console.error('Could not copy share link:', copyError);
+        window.prompt('Copy your share link:', shareUrl.toString());
+      }
+
+      shareBtn.disabled = false;
+      shareBtn.textContent = 'Share';
+
+    });
+
+
     // Rename this tactic.
     const renameBtn = document.createElement('button');
     renameBtn.textContent = 'Rename';
@@ -10794,6 +10852,7 @@ myTacticsBtn.addEventListener('click', async () => {
     const tacticActions = document.createElement('div');
     tacticActions.className = 'saved-tactic-actions';
 
+    tacticActions.appendChild(shareBtn);
     tacticActions.appendChild(renameBtn);
     tacticActions.appendChild(deleteBtn);
 

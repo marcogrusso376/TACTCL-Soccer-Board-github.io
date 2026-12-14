@@ -1915,8 +1915,8 @@ button {
   .workspace:has(.pitch-stage.vertical:not(.view-half)):has(.animation-toolbar:not([hidden])) {
 
     --board-width: min(
-      calc((100dvh - 90px) * 760 / 1060),
-      700px
+      calc((100dvh - 65px) * 760 / 1060),
+      730px
     );
 
     display: grid;
@@ -2011,10 +2011,10 @@ button {
     grid-column: 2;
     grid-row: 1;
 
-    width: min(var(--board-width), calc((100dvh - 120px) * 760 / 1100));
+    width: min(var(--board-width), calc((100dvh - 90px) * 760 / 1100));
     height: auto;
 
-    max-height: calc(100dvh - 120px);
+    max-height: calc(100dvh - 90px);
 
     aspect-ratio: 760 / 1060;
 
@@ -2530,6 +2530,42 @@ button {
   border-color: var(--blue);
 }
 
+
+.saved-tactic-share,
+.saved-tactic-stop-share {
+  padding: 7px 12px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.saved-tactic-share {
+  background: #244a70;
+  color: white;
+}
+
+.saved-tactic-share:hover {
+  background: #32638f;
+}
+
+.saved-tactic-stop-share {
+  background: #f3dada;
+  color: #a83232;
+}
+
+.saved-tactic-stop-share:hover {
+  background: #e9bcbc;
+}
+
+.saved-tactic-share:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+
 /* =========================================================
    PITCH VIEW OPTIONS
    ========================================================= */
@@ -2559,14 +2595,14 @@ button {
   transform-origin: center center;
 }
 
-/* HOME: Show the right attacking end. */
+/* HOME: Show the left side of the pitch. */
 .pitch-stage.view-half-home:not(.vertical) .pitch {
-  left: -83.3333%;
+  left: 0;
 }
 
-/* AWAY: Show the left attacking end. */
+/* AWAY: Show the right side of the pitch. */
 .pitch-stage.view-half-away:not(.vertical) .pitch {
-  left: 0;
+  left: -83.3333%;
 }
 
 /* Keep all markers in their normal upright orientation. */
@@ -2607,7 +2643,7 @@ button {
 
 /* FREE SPACE — 3:4 blank tactical canvas with grass stripes. */
 .pitch-stage.view-free {
-  width: min(100%, 825px);
+  width: min(100%, 900px);
   aspect-ratio: 3 / 4;
 }
 
@@ -2629,8 +2665,8 @@ button {
 
   .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical)):has(.animation-toolbar:not([hidden])) {
     --board-width: min(
-      calc((100dvh - 150px) * 600 / 760),
-      600px
+      calc((100dvh - 130px) * 650 / 760),
+      650px
     );
 
     display: grid;
@@ -2654,6 +2690,8 @@ button {
     align-items: stretch;
     justify-content: flex-start;
     gap: 16px;
+    position: relative;
+    top: -3px;
   }
 
   .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
@@ -2692,13 +2730,15 @@ button {
     grid-row: 1;
     width: min(
       var(--board-width),
-      calc((100dvh - 150px) * 600 / 760)
+      calc((100dvh - 130px) * 650 / 760)
     );
     aspect-ratio: 600 / 760;
     height: auto;
     max-height: none;
     align-self: center;
     justify-self: center;
+    position: relative;
+    top: -3px;
   }
 
   /* RIGHT: Animation panel */
@@ -2780,6 +2820,8 @@ button {
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
+    position: relative;
+    top: -3px;
   }
 
   .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
@@ -2822,6 +2864,7 @@ button {
     width: min(100%, calc((100dvh - 150px) * 600 / 760));
     aspect-ratio: 600 / 760;
     justify-self: center;
+    transform: translateY(-20px);
   }
 
   .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
@@ -4291,4 +4334,72 @@ button {
 /* Tighten footer link spacing */
 .site-footer-links {
   gap: 4px;
+}
+
+/* =====================================================
+   HALF FIELD — SMOOTH ADJUSTMENT WHEN OPTIONS OPEN
+   ===================================================== */
+
+@media (min-width: 1101px) {
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical)):has(.animation-toolbar:not([hidden])) {
+    transition: grid-template-columns 0.4s ease;
+  }
+
+  .app-shell.tool-options-open
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical)):has(.animation-toolbar:not([hidden])) {
+
+    grid-template-columns: 145px minmax(0, 1fr) 240px;
+    column-gap: clamp(8px, 1vw, 16px);
+
+  }
+
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .pitch-stage.view-half {
+
+    transition: width 0.4s ease;
+
+  }
+
+  .app-shell.tool-options-open
+  .workspace:has(.pitch-stage.view-half):not(:has(.pitch-stage.vertical))
+  .pitch-stage.view-half {
+
+    width: min(
+      100%,
+      var(--board-width),
+      calc((100dvh - 150px) * 600 / 760)
+    );
+
+    max-width: 100%;
+
+  }
+
+}
+
+/* Hide temporary timeline scrollbars during layout changes */
+.animation-toolbar,
+.animation-toolbar .frame-list {
+  scrollbar-width: none;
+}
+
+.animation-toolbar::-webkit-scrollbar,
+.animation-toolbar .frame-list::-webkit-scrollbar {
+  display: none;
+}
+
+/* Prevent browser-level scrollbars during desktop layout transitions */
+@media (min-width: 851px) {
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
 }
