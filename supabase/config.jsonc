@@ -474,25 +474,18 @@
 
   // Experimental features may be deprecated any time
   "experimental": {
-    // Configures S3 bucket URL, eg. <bucket_name>.s3-<region>.amazonaws.com
     "s3_host": "env(S3_HOST)",
-    // Configures S3 bucket region, eg. us-east-1
     "s3_region": "env(S3_REGION)",
-    // Configures AWS_ACCESS_KEY_ID for S3 bucket
     "s3_access_key": "env(S3_ACCESS_KEY)",
-    // Configures AWS_SECRET_ACCESS_KEY for S3 bucket
     "s3_secret_key": "env(S3_SECRET_KEY)",
-
-    // pg-delta is the schema diff engine for db diff / db pull.
-    // Set enabled = false to fall back to the legacy migra engine.
     "pgdelta": {
-      "enabled": true,
-      // Directory under `supabase/` where declarative files are written.
-      // "declarative_schema_path": "./schemas",
-      // JSON string passed through to pg-delta SQL formatting. When omitted, SQL is
-      // formatted with uppercase keywords, indent 2, max width 180, trailing commas,
-      // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
-      // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
+      "enabled": true
+    }
+  },
+
+  "functions": {
+    "delete-account": {
+      "verify_jwt": false
     }
   }
 }

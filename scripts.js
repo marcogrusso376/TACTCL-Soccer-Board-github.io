@@ -11063,10 +11063,19 @@ authForm.addEventListener('submit', async event => {
       }
     );
 
-    if (error) throw error;
+    if (error) {
+      // Handle incorrect login credentials as a normal message.
+      if (error.context?.status === 401) {
+        showToast('Invalid username or password.');
+        return;
+      }
+
+      throw error;
+    }
 
     if (!data.session) {
-      throw new Error('Login failed. Please try again.');
+      showToast('Login failed. Please try again.');
+      return;
     }
 
     const { error: sessionError } =
@@ -11083,7 +11092,7 @@ authForm.addEventListener('submit', async event => {
 
     console.error('Authentication error:', error);
 
-    showToast(error.message || 'Something went wrong. Please try again.');
+    showToast('Something went wrong. Please try again.');
 
   } finally {
 
@@ -11091,7 +11100,6 @@ authForm.addEventListener('submit', async event => {
     updateAuthModal();
 
   }
-
 });
 
 /* =========================================================
