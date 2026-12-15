@@ -1173,6 +1173,55 @@
 
   </div>
 
+  <!-- ACCOUNT SETTINGS MODAL -->
+  <div class="auth-overlay" id="accountSettingsOverlay" hidden>
+    <div class="auth-modal account-settings-modal">
+      <button type="button" class="auth-close" id="closeAccountSettingsBtn" aria-label="Close settings">&times;</button>
+      <h2>Account Settings</h2>
+      <p>Manage your TACTCL profile and account information.</p>
+
+      <form id="accountProfileForm">
+        <div class="profile-avatar" id="profileAvatar">T</div>
+
+        <label for="profileDisplayName">Display name</label>
+        <input type="text" id="profileDisplayName" maxlength="50" placeholder="Your name">
+
+        <label for="profileUsername">Username</label>
+        <input type="text" id="profileUsername" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" required>
+        <small class="settings-help">3–24 characters; letters, numbers, and underscores.</small>
+
+        <label for="profileEmail">Email address</label>
+        <input type="email" id="profileEmail" required>
+        <small class="settings-help">Changing your email may require confirmation from your new email address.</small>
+
+        <label for="profileBio">Bio <span class="settings-optional">(optional)</span></label>
+        <textarea id="profileBio" maxlength="160" rows="3" placeholder="A little about you..." ></textarea>
+        <small class="settings-help">Maximum 160 characters.</small>
+
+        <button type="submit" class="auth-submit" id="saveProfileBtn">Save Changes</button>
+      </form>
+
+      <div class="account-danger-zone">
+        <h3>Delete Account</h3>
+        <p>Permanently delete your TACTCL account and associated account data. This action cannot be undone.</p>
+        <button type="button" class="delete-account-button" id="deleteAccountBtn">Delete My Account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACCOUNT DELETION CONFIRMATION -->
+  <div class="auth-overlay" id="deleteAccountConfirmOverlay" hidden>
+    <div class="auth-modal delete-confirm-modal">
+      <button type="button" class="auth-close" id="closeDeleteConfirmBtn" aria-label="Close confirmation">&times;</button>
+      <h2>Delete your account?</h2>
+      <p>This permanently deletes your account. Your saved tactics and account information may also be deleted. Shared links may stop working. This cannot be undone.</p>
+      <label for="deleteAccountConfirmText">Type <strong>DELETE</strong> to confirm</label>
+      <input type="text" id="deleteAccountConfirmText" autocomplete="off" placeholder="Type DELETE">
+      <button type="button" class="delete-account-button" id="confirmDeleteAccountBtn" disabled>Permanently Delete Account</button>
+      <small class="settings-help">You may need to re-authenticate if your session has expired.</small>
+    </div>
+  </div>
+
   <!-- TACTCL CUSTOM DIALOG -->
   <div class="tactcl-dialog-overlay" id="tactclDialogOverlay" hidden>
     <div class="tactcl-dialog" role="dialog" aria-modal="true" aria-labelledby="tactclDialogTitle">

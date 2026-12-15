@@ -11093,3 +11093,171 @@ authForm.addEventListener('submit', async event => {
   }
 
 });
+
+/* =========================================================
+   ACCOUNT SETTINGS — PROFILE AND ACCOUNT DELETION
+   ========================================================= */
+
+const accountSettingsBtn = document.getElementById('accountSettingsBtn');
+const accountSettingsOverlay = document.getElementById('accountSettingsOverlay');
+const closeAccountSettingsBtn = document.getElementById('closeAccountSettingsBtn');
+const accountProfileForm = document.getElementById('accountProfileForm');
+const profileDisplayName = document.getElementById('profileDisplayName');
+const profileUsername = document.getElementById('profileUsername');
+const profileEmail = document.getElementById('profileEmail');
+const profileBio = document.getElementById('profileBio');
+const profileAvatar = document.getElementById('profileAvatar');
+const saveProfileBtn = document.getElementById('saveProfileBtn');
+const deleteAccountBtn = document.getElementById('deleteAccountBtn');
+const deleteAccountConfirmOverlay = document.getElementById('deleteAccountConfirmOverlay');
+const closeDeleteConfirmBtn = document.getElementById('closeDeleteConfirmBtn');
+const deleteAccountConfirmText = document.getElementById('deleteAccountConfirmText');
+const confirmDeleteAccountBtn = document.getElementById('confirmDeleteAccountBtn');
+
+function updateProfileAvatar() {
+  const label = profileDisplayName.value.trim() ||
+    profileUsername.value.trim() || profileEmail.value.trim() || 'TACTCL';
+  profileAvatar.textContent = label.charAt(0).toUpperCase();
+}
+
+function populateAccountSettings(user) {
+  if (!user) return;
+  const metadata = user.user_metadata || {};
+  profileDisplayName.value = metadata.display_name || '';
+  profileUsername.value = metadata.username || '';
+  profileEmail.value = user.email || '';
+  profileBio.value = metadata.bio || '';
+  updateProfileAvatar();
+}
+
+accountSettingsBtn.addEventListener('click', () => {
+  accountDropdown.hidden = true;
+  if (!currentUser) return;
+  populateAccountSettings(currentUser);
+  accountSettingsOverlay.hidden = false;
+});
+
+closeAccountSettingsBtn.addEventListener('click', () => {
+  accountSettingsOverlay.hidden = true;
+});
+
+accountSettingsOverlay.addEventListener('click', event => {
+  if (event.target === accountSettingsOverlay) accountSettingsOverlay.hidden = true;
+});
+
+profileDisplayName.addEventListener('input', updateProfileAvatar);
+profileUsername.addEventListener('input', updateProfileAvatar);
+profileEmail.addEventListener('input', updateProfileAvatar);
+
+accountProfileForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!currentUser) {
+    showToast('Please log in again.');
+    return;
+  }
+
+  const displayName = profileDisplayName.value.trim();
+  const username = profileUsername.value.trim();
+  const email = profileEmail.value.trim();
+  const bio = profileBio.value.trim();
+
+  if (!/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
+    showToast('Username must be 3–24 characters and use only letters, numbers, or underscores.');
+    return;
+  }
+  if (!email) {
+    showToast('Please enter a valid email address.');
+    return;
+  }
+
+  saveProfileBtn.disabled = true;
+  saveProfileBtn.textContent = 'Saving...';
+
+  try {
+    const { error: metadataError } = await supabaseClient.auth.updateUser({
+      data: {
+        username,
+        display_name: displayName,
+        bio
+      }
+    });
+    if (metadataError) throw metadataError;
+
+    if (email.toLowerCase() !== (currentUser.email || '').toLowerCase()) {
+      const { error: emailError } = await supabaseClient.auth.updateUser({ email });
+      if (emailError) throw emailError;
+      showToast('Profile saved. Check your email to confirm the new address.');
+    } else {
+      showToast('Profile updated successfully.');
+    }
+
+    const { data: refreshed } = await supabaseClient.auth.getUser();
+    if (refreshed?.user) updateAccountButton(refreshed.user);
+    populateAccountSettings(refreshed?.user || currentUser);
+  } catch (error) {
+    console.error('Could not update account profile:', error);
+    showToast(error.message || 'Could not update your profile.');
+  } finally {
+    saveProfileBtn.disabled = false;
+    saveProfileBtn.textContent = 'Save Changes';
+  }
+});
+
+deleteAccountBtn.addEventListener('click', () => {
+  deleteAccountConfirmText.value = '';
+  confirmDeleteAccountBtn.disabled = true;
+  deleteAccountConfirmOverlay.hidden = false;
+  deleteAccountConfirmText.focus();
+});
+
+closeDeleteConfirmBtn.addEventListener('click', () => {
+  deleteAccountConfirmOverlay.hidden = true;
+});
+
+deleteAccountConfirmOverlay.addEventListener('click', event => {
+  if (event.target === deleteAccountConfirmOverlay) {
+    deleteAccountConfirmOverlay.hidden = true;
+  }
+});
+
+deleteAccountConfirmText.addEventListener('input', () => {
+  confirmDeleteAccountBtn.disabled =
+    deleteAccountConfirmText.value.trim() !== 'DELETE';
+});
+
+confirmDeleteAccountBtn.addEventListener('click', async () => {
+  if (!currentUser || deleteAccountConfirmText.value.trim() !== 'DELETE') return;
+
+  confirmDeleteAccountBtn.disabled = true;
+  confirmDeleteAccountBtn.textContent = 'Deleting Account...';
+
+  try {
+    // This must be a Supabase Edge Function using the authenticated user's JWT
+    // and the service role key on the server. Never expose the service role key
+    // in this browser application.
+    const { data, error } = await supabaseClient.functions.invoke('delete-account', {
+      method: 'POST',
+      body: { confirmation: 'DELETE' }
+    });
+
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+
+    await supabaseClient.auth.signOut();
+    deleteAccountConfirmOverlay.hidden = true;
+    accountSettingsOverlay.hidden = true;
+    accountDropdown.hidden = true;
+    showToast('Your account deletion request was completed.');
+  } catch (error) {
+    console.error('Account deletion failed:', error);
+    showToast(
+      error.message?.includes('Function')
+        ? 'Account deletion is not configured yet. Please contact support.'
+        : (error.message || 'Could not delete your account. Please contact support.')
+    );
+  } finally {
+    confirmDeleteAccountBtn.textContent = 'Permanently Delete Account';
+    confirmDeleteAccountBtn.disabled =
+      deleteAccountConfirmText.value.trim() !== 'DELETE';
+  }
+});
