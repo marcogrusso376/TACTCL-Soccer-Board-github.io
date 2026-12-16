@@ -602,6 +602,8 @@ let state = {
 
   selectedBallIds: [],
 
+  selectedConeIds: [],
+
   selectedId: null,
 
   selectedBallId: null,
@@ -1701,8 +1703,7 @@ function updateAnimationControls() {
   if (deleteFrameBtn) {
 
     deleteFrameBtn.disabled =
-      isAnimating || frames.length === 0;
-
+      isAnimating || frames.length <= 1;
   }
 
   // Move Earlier / Later buttons.
@@ -1868,28 +1869,20 @@ function addFrame() {
 
   if (isAnimating) return;
 
-  if (!state.animation) {
+    if (!state.animation) {
 
     snapshot();
 
     const firstFrame = captureFrame();
 
-    const secondFrame = deepCopy(firstFrame);
-
     state.animation = {
-
-      frames: [
-        firstFrame,
-        secondFrame
-      ],
-
-      activeFrame: 1
-
+      frames: [firstFrame],
+      activeFrame: 0
     };
 
     render();
 
-    showToast('Animation started with 2 frames');
+    showToast('Frame 1 created');
 
     return;
 
@@ -1977,6 +1970,12 @@ function deleteFrame(index) {
   if (isAnimating || !state.animation) return;
 
   if (!state.animation.frames[index]) return;
+
+  // Always keep at least one frame.
+  if (state.animation.frames.length <= 1) {
+    showToast('Your animation needs at least one frame');
+    return;
+  }
 
   editFrames(frames => {
 
@@ -3312,7 +3311,9 @@ function render() {
 
     const coneEl = document.createElement('div');
 
-    coneEl.className = 'cone';
+    coneEl.className = `cone ${
+      state.selectedConeIds.includes(cone.id) ? 'selected' : ''
+    }`;
 
     coneEl.dataset.id = cone.id;
 
@@ -3566,16 +3567,15 @@ function onPlayerPointerDown(event) {
       state.selectedPlayerIds.includes(id) &&
       (
         state.selectedPlayerIds.length +
-        state.selectedBallIds.length
+        state.selectedBallIds.length +
+        state.selectedConeIds.length
       ) > 1
     ) {
 
       state.selectedId = id;
-      //state.activeTeam = player.team;
 
       drag = {
         type: 'players',
-        ids: [...state.selectedPlayerIds],
 
         startPoint: coordsFromEvent(event),
 
@@ -3593,6 +3593,14 @@ function onPlayerPointerDown(event) {
             id: b.id,
             x: b.x,
             y: b.y
+          })),
+
+        startConePositions: state.cones
+          .filter(c => state.selectedConeIds.includes(c.id))
+          .map(c => ({
+            id: c.id,
+            x: c.x,
+            y: c.y
           }))
       };
 
@@ -3607,6 +3615,7 @@ function onPlayerPointerDown(event) {
     // Otherwise, select and drag just this player.
     state.selectedId = id;
     state.selectedPlayerIds = [id];
+    state.selectedConeIds = [];
 
     state.selectedBallId = null;
     state.selectedBallIds = [];
@@ -3730,8 +3739,59 @@ function onBallPointerDown(event) {
     return;
   }
 
+  // If this ball belongs to a multi-selection,
+  // drag all selected objects together.
+  if (
+    state.selectedBallIds.includes(id) &&
+    (
+      state.selectedPlayerIds.length +
+      state.selectedBallIds.length +
+      state.selectedConeIds.length
+    ) > 1
+  ) {
+
+    snapshot();
+
+    drag = {
+      type: 'players',
+
+      startPoint: coordsFromEvent(event),
+
+      startPositions: state.players
+        .filter(p => state.selectedPlayerIds.includes(p.id))
+        .map(p => ({
+          id: p.id,
+          x: p.x,
+          y: p.y
+        })),
+
+      startBallPositions: state.balls
+        .filter(b => state.selectedBallIds.includes(b.id))
+        .map(b => ({
+          id: b.id,
+          x: b.x,
+          y: b.y
+        })),
+
+      startConePositions: state.cones
+        .filter(c => state.selectedConeIds.includes(c.id))
+        .map(c => ({
+          id: c.id,
+          x: c.x,
+          y: c.y
+        }))
+    };
+
+    pitch.setPointerCapture(event.pointerId);
+
+    return;
+
+  }
+
+  // Otherwise, select and drag only this ball.
   state.selectedId = null;
   state.selectedPlayerIds = [];
+  state.selectedConeIds = [];
 
   state.selectedBallId = id;
   state.selectedBallIds = [id];
@@ -3816,10 +3876,65 @@ function onConePointerDown(event) {
 
   snapshot();
 
-  drag = {
-    type: 'cone',
-    id: id
-  };
+  // If this cone belongs to a multi-selection,
+  // drag all selected objects together.
+  if (
+    state.selectedConeIds.includes(id) &&
+    (
+      state.selectedPlayerIds.length +
+      state.selectedBallIds.length +
+      state.selectedConeIds.length
+    ) > 1
+  ) {
+
+    drag = {
+      type: 'players',
+
+      startPoint: coordsFromEvent(event),
+
+      startPositions: state.players
+        .filter(p => state.selectedPlayerIds.includes(p.id))
+        .map(p => ({
+          id: p.id,
+          x: p.x,
+          y: p.y
+        })),
+
+      startBallPositions: state.balls
+        .filter(b => state.selectedBallIds.includes(b.id))
+        .map(b => ({
+          id: b.id,
+          x: b.x,
+          y: b.y
+        })),
+
+      startConePositions: state.cones
+        .filter(c => state.selectedConeIds.includes(c.id))
+        .map(c => ({
+          id: c.id,
+          x: c.x,
+          y: c.y
+        }))
+    };
+
+  } else {
+
+    // Otherwise, select and drag only this cone.
+    state.selectedPlayerIds = [];
+    state.selectedBallIds = [];
+    state.selectedConeIds = [id];
+
+    state.selectedId = null;
+    state.selectedBallId = null;
+
+    drag = {
+      type: 'cone',
+      id: id
+    };
+
+    render();
+
+  }
 
   pitch.setPointerCapture(event.pointerId);
 }
@@ -4234,6 +4349,16 @@ pitch.addEventListener('pointermove', event => {
       )
       .map(ball => ball.id);
 
+    // Find every cone inside the rectangle.
+    state.selectedConeIds = state.cones
+      .filter(cone =>
+        cone.x >= left &&
+        cone.x <= left + width &&
+        cone.y >= top &&
+        cone.y <= top + height
+      )
+      .map(cone => cone.id);
+
     // Set the primary selected player and ball.
     state.selectedId = state.selectedPlayerIds[0] || null;
     state.selectedBallId = state.selectedBallIds[0] || null;
@@ -4254,6 +4379,16 @@ pitch.addEventListener('pointermove', event => {
       el.classList.toggle(
         'selected',
         state.selectedBallIds.includes(el.dataset.id)
+      );
+
+    });
+
+    // Update cone highlighting.
+    playersLayer.querySelectorAll('.cone').forEach(el => {
+
+      el.classList.toggle(
+        'selected',
+        state.selectedConeIds.includes(el.dataset.id)
       );
 
     });
@@ -4467,6 +4602,36 @@ if (zoneStart) {
       if (ballElement) {
         ballElement.style.left = `${ball.x}%`;
         ballElement.style.top = `${ball.y}%`;
+      }
+
+    });
+
+    // Move all selected cones together with the players and balls.
+    (drag.startConePositions || []).forEach(start => {
+
+      const cone = state.cones.find(
+        c => c.id === start.id
+      );
+
+      if (!cone) return;
+
+      cone.x = Math.max(
+        0,
+        Math.min(100, start.x + deltaX)
+      );
+
+      cone.y = Math.max(
+        0,
+        Math.min(100, start.y + deltaY)
+      );
+
+      const coneElement = playersLayer.querySelector(
+        `.cone[data-id="${CSS.escape(cone.id)}"]`
+      );
+
+      if (coneElement) {
+        coneElement.style.left = `${cone.x}%`;
+        coneElement.style.top = `${cone.y}%`;
       }
 
     });
@@ -4713,6 +4878,7 @@ window.addEventListener('pointerup', () => {
 
       state.selectedPlayerIds = [];
       state.selectedBallIds = [];
+      state.selectedConeIds = [];
 
       state.selectedId = null;
       state.selectedBallId = null;
@@ -5120,6 +5286,7 @@ pitch.addEventListener('pointerdown', event => {
 
     state.selectedPlayerIds = [];
     state.selectedBallIds = [];
+    state.selectedConeIds = [];
 
     state.selectedId = null;
     state.selectedBallId = null;
@@ -8472,8 +8639,15 @@ document.getElementById('deletePlayerBtn').addEventListener(
       ...(state.selectedBallId ? [state.selectedBallId] : [])
     ]);
 
+    // Collect all selected cone IDs.
+    const coneIds = new Set(state.selectedConeIds);
+
     // Nothing selected.
-    if (playerIds.size === 0 && ballIds.size === 0) return;
+    if (
+      playerIds.size === 0 &&
+      ballIds.size === 0 &&
+      coneIds.size === 0
+    ) return;
 
     // One undo action for the entire deletion.
     snapshot();
@@ -8504,9 +8678,15 @@ document.getElementById('deletePlayerBtn').addEventListener(
       ball => !ballIds.has(ball.id)
     );
 
+    // Remove all selected cones.
+    state.cones = state.cones.filter(
+      cone => !coneIds.has(cone.id)
+    );
+
     // Clear all selections.
     state.selectedPlayerIds = [];
     state.selectedBallIds = [];
+    state.selectedConeIds = [];
 
     state.selectedId = null;
     state.selectedBallId = null;
@@ -8518,6 +8698,38 @@ document.getElementById('deletePlayerBtn').addEventListener(
 
   }
 );
+
+// Backspace deletes all selected board objects.
+document.addEventListener('keydown', event => {
+
+  if (event.key !== 'Backspace') return;
+
+  // Don't interfere with typing in inputs or text fields.
+  const isTyping = event.target.closest?.(
+    'input, textarea, select, [contenteditable="true"]'
+  );
+
+  if (isTyping || event.target.isContentEditable) return;
+
+  // Don't delete objects during animation playback.
+  if (isAnimating) return;
+
+  const hasSelection =
+    state.selectedPlayerIds.length > 0 ||
+    state.selectedBallIds.length > 0 ||
+    state.selectedConeIds.length > 0 ||
+    state.selectedId !== null ||
+    state.selectedBallId !== null;
+
+  if (!hasSelection) return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+
+  // Reuse the existing deletion handler.
+  document.getElementById('deletePlayerBtn').click();
+
+}, true);
 
 
 

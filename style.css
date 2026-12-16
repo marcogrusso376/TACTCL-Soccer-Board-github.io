@@ -865,7 +865,6 @@ button {
 /* Highlight the player currently selected. */
 .player.selected {
   outline: 3px solid #fff;
-  box-shadow: 0 0 0 5px var(--blue), 0 3px 9px #10203066;
   z-index: 8;
 }
 
@@ -938,6 +937,15 @@ button {
   display: block;
   pointer-events: none;
   user-select: none;
+}
+
+/* Highlight selected cones with a white circle. */
+.cone.selected {
+  outline: 2px solid white;
+  outline-offset: 0;
+  border-radius: 50%;
+  box-shadow: none;
+  z-index: 8;
 }
 
 /* Text and legend below the pitch. */
@@ -1342,6 +1350,25 @@ button {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.frame-list {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  padding-bottom: 8px;
+  scrollbar-width: auto;
+}
+
+.frame-list > * {
+  flex-shrink: 0;
 }
 
 /* ===== DIAGRAM STANDARDS TOGGLE ===== */
@@ -3090,7 +3117,7 @@ button {
 .text-range {
   width: 100%;
   margin: 0;
-  accent-color: #e4b84c;
+  accent-color: var(--page);
   cursor: pointer;
 }
 
@@ -4377,16 +4404,6 @@ button {
 
 }
 
-/* Hide temporary timeline scrollbars during layout changes */
-.animation-toolbar,
-.animation-toolbar .frame-list {
-  scrollbar-width: none;
-}
-
-.animation-toolbar::-webkit-scrollbar,
-.animation-toolbar .frame-list::-webkit-scrollbar {
-  display: none;
-}
 
 /* Prevent browser-level scrollbars during desktop layout transitions */
 @media (min-width: 851px) {
