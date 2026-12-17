@@ -1310,6 +1310,46 @@ button {
   gap: 8px;
 }
 
+
+/* Animation toolbar button arrangement */
+.animation-toolbar .animation-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.animation-actions .play-group,
+.animation-actions .edit-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.animation-actions .icon-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Keep speed at the far right */
+.animation-actions .timeline-speed {
+  margin-left: auto;
+}
+
+/* Make sure icon tooltips work on hover */
+.animation-actions .icon-btn {
+  position: relative;
+  cursor: pointer;
+}
+
+
 .animation-curve-toggle {
   display: flex;
   align-items: center;
@@ -4459,3 +4499,725 @@ button {
 .delete-confirm-modal { max-width: 430px; }
 .delete-confirm-modal label { display: block; margin: 14px 0 7px; }
 .delete-confirm-modal .delete-account-button { margin-top: 14px; }
+
+
+
+/* =========================================================
+   WORKSPACE — LEFT CONTROL COLUMN
+   Horizontal Full Field and Free Space only.
+   Preserves pitch proportions and timeline positioning.
+   ========================================================= */
+
+@media (min-width: 851px) {
+
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half)) {
+    display: grid !important;
+
+    grid-template-columns: 150px minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+
+    column-gap: clamp(12px, 1.5vw, 22px);
+    row-gap: 8px;
+    align-items: center;
+  }
+
+  /* LEFT: Workspace controls */
+
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .workspace-toolbar {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+
+    width: 100%;
+    margin: 0;
+    padding: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  /* Game Format and Pitch View */
+
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .field-size-setting {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    margin: 0;
+  }
+
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .field-size-select {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Undo, Redo, Flip and Reset */
+
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .view-actions {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .view-actions .btn {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 6px;
+    text-align: center;
+  }
+
+  /* CENTER: Pitch */
+
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .pitch-stage {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+
+    width: min(var(--board-width), 100%) !important;
+
+    aspect-ratio: 1100 / 760 !important;
+    height: auto !important;
+    max-height: none !important;
+
+    min-width: 0;
+    justify-self: center;
+    align-self: center;
+  }
+
+  /* =========================================
+     ANIMATION BOARD
+     Keep centered across the ENTIRE workspace.
+     Do not attach it to the pitch column.
+     ========================================= */
+
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .animation-toolbar:not([hidden]) {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+
+    width: min(100%, 1100px);
+    box-sizing: border-box;
+
+    justify-self: center;
+    align-self: start;
+
+    margin: 10px auto;
+  }
+
+  /* Free Space: maintain landscape proportions */
+
+  .workspace:has(.pitch-stage.view-free)
+  .pitch-stage.view-free {
+    aspect-ratio: 1100 / 760 !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+
+}
+
+
+/* MOBILE */
+
+@media (max-width: 850px) {
+
+  .workspace {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .workspace .workspace-toolbar {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+
+  .workspace .view-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+}
+
+
+/* =========================================================
+   FINAL WORKSPACE SPACING ADJUSTMENTS
+   ========================================================= */
+
+@media (min-width: 851px) {
+
+  /* Match the Half Field control spacing */
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .view-actions {
+    margin-top: clamp(180px, 25vh, 300px);
+  }
+
+  /* Move pitch slightly toward the workspace center */
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .pitch-stage {
+    transform: translateX(clamp(-45px, -2.5vw, -20px));
+  }
+
+}
+
+
+
+
+/* =========================================================
+   PITCH POSITION — CLOSED AND OPEN RIGHT PANEL
+   ========================================================= */
+
+@media (min-width: 851px) {
+
+  /* A: Normal starting position — more centrally aligned */
+
+  .app-shell:not(.tool-options-open)
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .pitch-stage {
+    transform: translateX(-55px) !important;
+  }
+
+
+  /* B: Right options panel open — reduce leftward offset */
+
+  .app-shell.tool-options-open
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .pitch-stage {
+    transform: translateX(-12px) !important;
+  }
+
+}
+
+/* =========================================================
+   SMOOTH PITCH MOVEMENT — RIGHT PANEL TRANSITION
+   ========================================================= */
+
+@media (min-width: 851px) {
+
+  .app-shell .workspace
+  .pitch-stage:not(.vertical):not(.view-half) {
+
+    transition:
+      transform 0.25s ease,
+      width 0.25s ease;
+
+    will-change: transform;
+  }
+
+  /* Closed position */
+  .app-shell:not(.tool-options-open) .workspace
+  .pitch-stage:not(.vertical):not(.view-half) {
+    transform: translateX(-55px) !important;
+  }
+
+  /* Open position */
+  .app-shell.tool-options-open .workspace
+  .pitch-stage:not(.vertical):not(.view-half) {
+    transform: translateX(-12px) !important;
+  }
+
+}
+/* ===== Line up left controls with the animation bar ===== */
+@media (min-width: 851px) {
+
+  .workspace {
+    container-type: inline-size;
+  }
+
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .workspace-toolbar {
+    position: relative;
+    /* same left edge as the centered bar (max 1100px) */
+    left: calc((100cqw - min(100cqw, 1100px)) / 2);
+  }
+
+  /* stops the pitch running into the buttons */
+  .workspace:has(.pitch-stage:not(.vertical):not(.view-half))
+  .pitch-stage {
+    max-width: 840px;
+  }
+}
+
+/* ===== Smooth Half / Full Field switching ===== */
+.workspace-toolbar { view-transition-name: board-controls; }
+.animation-toolbar { view-transition-name: timeline-bar; }
+.pitch-stage       { view-transition-name: pitch; }
+
+::view-transition-group(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* reduces stretching while the bar changes shape */
+::view-transition-old(timeline-bar),
+::view-transition-new(timeline-bar) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+/* stops your other transitions fighting this one */
+.view-switching .pitch-stage,
+.view-switching .pitch-stage *,
+.view-switching .workspace {
+  transition: none !important;
+}
+
+
+/* =========================================================
+   SMOOTH FULL FIELD / HALF FIELD TRANSITIONS
+   ========================================================= */
+
+/* Give each major component its own animation identity. */
+
+.workspace-toolbar {
+  view-transition-name: board-controls;
+}
+
+.pitch-stage {
+  view-transition-name: pitch-board;
+}
+
+.animation-toolbar {
+  view-transition-name: timeline-bar;
+}
+
+
+/* Smooth movement between old and new positions. */
+
+::view-transition-group(board-controls),
+::view-transition-group(pitch-board),
+::view-transition-group(timeline-bar) {
+
+  animation-duration: 0.5s;
+  animation-timing-function:
+    cubic-bezier(0.22, 1, 0.36, 1);
+
+}
+
+
+/* Keep the transition snapshots from interfering
+   with pointer interaction. */
+
+::view-transition-old(board-controls),
+::view-transition-new(board-controls),
+::view-transition-old(pitch-board),
+::view-transition-new(pitch-board),
+::view-transition-old(timeline-bar),
+::view-transition-new(timeline-bar) {
+
+  pointer-events: none;
+
+}
+
+
+/* =========================================================
+   VERTICAL HALF FIELD — WORKSPACE LAYOUT
+   Matches Horizontal Full Field:
+   Left: Board controls
+   Center: Pitch
+   Bottom: Animation timeline
+   ========================================================= */
+
+@media (min-width: 851px) {
+
+  .workspace:has(.pitch-stage.vertical.view-half) {
+    display: grid !important;
+
+    grid-template-columns: 150px minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+
+    column-gap: clamp(12px, 1.5vw, 22px);
+    row-gap: 8px;
+    align-items: center;
+  }
+
+  /* LEFT: Board controls */
+
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .workspace-toolbar {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+
+    width: 100%;
+    margin: 0;
+    padding: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  /* Game Format and Pitch View */
+
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .field-size-setting {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    margin: 0;
+  }
+
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .field-size-select {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Undo, Redo, Flip and Reset */
+
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .view-actions {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .view-actions .btn {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 6px;
+    text-align: center;
+  }
+
+  /* CENTER: Vertical Half Field Pitch */
+
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .pitch-stage.vertical.view-half {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+
+    width: min(var(--board-width), 100%) !important;
+    aspect-ratio: 760 / 600 !important;
+
+    height: auto !important;
+    max-height: none !important;
+    min-width: 0;
+
+    justify-self: center;
+    align-self: center;
+  }
+
+  /* BOTTOM: Animation Timeline */
+
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .animation-toolbar:not([hidden]) {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+
+    width: min(100%, 1100px);
+    box-sizing: border-box;
+
+    justify-self: center;
+    align-self: start;
+
+    margin: 10px auto;
+  }
+
+}
+
+/* Smaller desktop screens */
+
+@media (min-width: 851px) and (max-width: 1100px) {
+
+  .workspace:has(.pitch-stage.vertical.view-half) {
+    grid-template-columns: 120px minmax(0, 1fr) !important;
+  }
+
+}
+
+/* =========================================================
+   VERTICAL HALF FIELD — MATCH HORIZONTAL FULL VIEW SPACING
+   ========================================================= */
+
+@media (min-width: 851px) {
+
+  /* Keep the same left toolbar spacing */
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .workspace-toolbar {
+    justify-content: center;
+    align-items: stretch;
+    gap: 16px;
+    padding: 0;
+  }
+
+  /* Match the vertical spacing between the controls */
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .field-size-setting {
+    gap: 5px;
+    margin: 0;
+  }
+
+  /* Push Undo / Redo / Flip / Reset lower,
+     matching Horizontal Full View */
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .view-actions {
+    margin-top: clamp(180px, 25vh, 300px);
+    gap: 8px;
+  }
+
+  /* Match the button proportions */
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .view-actions .btn {
+    padding: 10px 6px;
+  }
+
+  /* Shift the pitch slightly left to balance the layout */
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .pitch-stage {
+    transform: translateX(clamp(-45px, -2.5vw, -20px));
+  }
+
+  /* Keep the animation timeline centered */
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .animation-toolbar:not([hidden]) {
+    margin: 10px auto;
+    justify-self: center;
+    align-self: start;
+  }
+
+}
+ 
+/* =========================================================
+   VERTICAL HALF FIELD — ALIGN WITH HORIZONTAL FULL FIELD
+   ========================================================= */
+
+@media (min-width: 851px) {
+
+  /* Use the same two-column workspace structure */
+  .workspace:has(.pitch-stage.vertical.view-half) {
+    container-type: inline-size;
+
+    display: grid !important;
+    grid-template-columns: 150px minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+
+    column-gap: clamp(12px, 1.5vw, 22px);
+    row-gap: 8px;
+    align-items: center;
+  }
+
+  /* LEFT: Toolbar */
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .workspace-toolbar {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+
+    width: 100%;
+    margin: 0;
+    padding: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 16px;
+
+    position: relative;
+
+    /* Align toolbar's left edge with animation bar */
+    left: calc((100cqw - min(100cqw, 1100px)) / 2);
+  }
+
+  /* Match Horizontal Full Field control spacing */
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .field-size-setting {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    margin: 0;
+  }
+
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .field-size-select {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Undo, Redo, Flip and Reset */
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .view-actions {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 8px;
+    margin: clamp(180px, 25vh, 300px) 0 0;
+  }
+
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .view-actions .btn {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 6px;
+    text-align: center;
+  }
+
+  /* CENTER: Vertical Half Field pitch */
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .pitch-stage.vertical.view-half {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+
+    width: min(var(--board-width), 100%) !important;
+    max-width: 840px;
+
+    aspect-ratio: 760 / 600 !important;
+    height: auto !important;
+    max-height: none !important;
+
+    min-width: 0;
+    justify-self: center;
+    align-self: center;
+  }
+
+  /* Match Horizontal Full Field pitch positioning */
+  .app-shell:not(.tool-options-open)
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .pitch-stage {
+    transform: translateX(-55px) !important;
+  }
+
+  .app-shell.tool-options-open
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .pitch-stage {
+    transform: translateX(-12px) !important;
+  }
+
+  /* ANIMATION BAR: centered underneath the entire workspace */
+  .workspace:has(.pitch-stage.vertical.view-half)
+  .animation-toolbar:not([hidden]) {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+
+    width: min(100%, 1100px);
+    box-sizing: border-box;
+
+    justify-self: center;
+    align-self: start;
+
+    margin: 10px auto;
+  }
+
+}
+
+/* ===== Pitch view switching ===== */
+.workspace-toolbar { view-transition-name: board-controls; }
+.pitch-stage       { view-transition-name: pitch-board; }
+.animation-toolbar { view-transition-name: timeline-bar; }
+
+::view-transition-group(*) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* freeze every other transition while switching */
+html.view-switching *,
+html.view-switching *::before,
+html.view-switching *::after {
+  transition: none !important;
+}
+
+/* =========================================================
+   PITCH VIEW SWITCHING — USE DIRECT POSITION ANIMATION
+   ========================================================= */
+
+.workspace-toolbar,
+.pitch-stage,
+.animation-toolbar {
+  view-transition-name: none !important;
+}
+
+/* VERTICAL HALF FIELD — SMOOTH RIGHT-PANEL OPENING */
+@media (min-width: 851px) {
+  .app-shell .workspace:has(.pitch-stage.vertical.view-half)
+  .pitch-stage.vertical.view-half {
+    transition: transform 0.25s ease !important;
+    will-change: transform;
+  }
+}
+
+/* =========================================================
+   VERTICAL FREE VIEW — MATCH VERTICAL FULL FIELD SIZE
+   ========================================================= */
+
+@media (min-width: 851px) {
+
+  .workspace:has(.pitch-stage.vertical.view-free)
+  .pitch-stage.vertical.view-free {
+
+    width: min(
+      var(--board-width),
+      calc((100dvh - 90px) * 760 / 1100)
+    ) !important;
+
+    height: auto !important;
+    max-height: calc(100dvh - 90px) !important;
+
+    aspect-ratio: 760 / 1060 !important;
+
+    min-height: 0;
+    flex: none;
+  }
+
+}
+
+/* =========================================================
+   VERTICAL HALF FIELD — INDEPENDENT VIEW TRANSITIONS
+   ========================================================= */
+
+/* Give the Undo / Redo / Flip / Reset group its own identity. */
+.workspace-toolbar {
+  view-transition-name: board-controls !important;
+}
+
+.view-actions {
+  view-transition-name: board-actions !important;
+}
+
+/* Keep the pitch and animation timeline independently animated. */
+.pitch-stage {
+  view-transition-name: pitch-board !important;
+}
+
+.animation-toolbar {
+  view-transition-name: timeline-bar !important;
+}
+
+/* Animate all four components together. */
+::view-transition-group(board-controls),
+::view-transition-group(board-actions),
+::view-transition-group(pitch-board),
+::view-transition-group(timeline-bar) {
+  animation-duration: 0.55s !important;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Prevent transition snapshots from blocking interaction. */
+::view-transition-old(board-controls),
+::view-transition-new(board-controls),
+::view-transition-old(board-actions),
+::view-transition-new(board-actions),
+::view-transition-old(pitch-board),
+::view-transition-new(pitch-board),
+::view-transition-old(timeline-bar),
+::view-transition-new(timeline-bar) {
+  pointer-events: none;
+}

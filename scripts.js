@@ -290,7 +290,6 @@ function applyFieldSize() {
 
 }
 
-
 function applyPitchView() {
 
   pitchStage.classList.remove(
@@ -321,7 +320,6 @@ function applyPitchView() {
   }
 
 }
-
 
 function updateFormationOptions() {
 
@@ -957,6 +955,7 @@ document.getElementById('fieldSizeSelect').addEventListener('change', event => {
 
 });
 
+
 document.getElementById('fieldViewSelect').addEventListener('change', event => {
 
   if (isAnimating) {
@@ -965,13 +964,115 @@ document.getElementById('fieldViewSelect').addEventListener('change', event => {
     return;
   }
 
-  state.fieldView = ['full', 'half', 'free'].includes(event.target.value)
+  // Remember the selected view before starting the transition.
+  const newView = ['full', 'half', 'free'].includes(event.target.value)
     ? event.target.value
     : 'full';
 
-  applyPitchView();
+  // Animate the entire layout change.
+  smoothViewChange(() => {
+    state.fieldView = newView;
+    applyPitchView();
+  });
 
 });
+
+
+let pitchViewAnimation = null;
+let previousPitchTransformOrigin = '';
+
+function smoothViewChange(update) {
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    update();
+    return;
+  }
+
+  // Record the starting positions before changing the layout.
+  const elements = [
+    document.querySelector('.workspace-toolbar'),
+    document.querySelector('.view-actions'),
+    document.querySelector('.pitch-stage'),
+    document.querySelector('.animation-toolbar:not([hidden])')
+  ].filter(Boolean);
+
+  const firstPositions = new Map();
+
+  elements.forEach(element => {
+    firstPositions.set(element, element.getBoundingClientRect());
+  });
+
+  const toolbar = document.querySelector('.workspace-toolbar');
+  const toolbarBefore = toolbar?.getBoundingClientRect();
+
+  // Apply the new pitch view and allow the browser to recalculate layout.
+  update();
+
+  const toolbarAfter = toolbar?.getBoundingClientRect();
+
+  elements.forEach(element => {
+
+    if (!element.isConnected || element.hidden) return;
+
+    const first = firstPositions.get(element);
+    const last = element.getBoundingClientRect();
+
+    if (!first.width || !first.height || !last.width || !last.height) {
+      return;
+    }
+
+    let dx = first.left - last.left;
+    let dy = first.top - last.top;
+
+    let sx = first.width / last.width;
+    let sy = first.height / last.height;
+
+    // Calculate the button group's movement inside its toolbar.
+    if (
+      element.classList.contains('view-actions') &&
+      toolbarBefore &&
+      toolbarAfter
+    ) {
+      dx = (first.left - toolbarBefore.left) -
+           (last.left - toolbarAfter.left);
+
+      dy = (first.top - toolbarBefore.top) -
+           (last.top - toolbarAfter.top);
+    }
+
+    if (
+      Math.abs(dx) < 1 &&
+      Math.abs(dy) < 1 &&
+      Math.abs(sx - 1) < 0.01 &&
+      Math.abs(sy - 1) < 0.01
+    ) {
+      return;
+    }
+
+        element.animate(
+      [
+        {
+          translate: `${dx}px ${dy}px`,
+          scale: `${sx} ${sy}`,
+          transformOrigin: 'top left'
+        },
+        {
+          translate: '0px 0px',
+          scale: '1 1',
+          transformOrigin: 'top left'
+        }
+      ],
+      {
+        duration: 550,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'none'
+      }
+    );
+
+  });
+
+}
+
 
 function applyGoalkeeperColors() {
   const homeColor = state.goalkeeperColors.home;
@@ -1353,8 +1454,6 @@ const FRAME_ICONS = {
 
 const frameCountEl = document.getElementById('frameCount');
 const duplicateFrameBtn = document.getElementById('duplicateFrameBtn');
-const moveFrameLeftBtn = document.getElementById('moveFrameLeftBtn');
-const moveFrameRightBtn = document.getElementById('moveFrameRightBtn');
 
 let lastTimelineSignature = null;
 let lastTimelineActiveFrame = -1;
@@ -1706,22 +1805,6 @@ function updateAnimationControls() {
       isAnimating || frames.length <= 1;
   }
 
-  // Move Earlier / Later buttons.
-
-  if (moveFrameLeftBtn) {
-
-    moveFrameLeftBtn.disabled =
-      isAnimating || !hasAnimation || activeFrame <= 0;
-
-  }
-
-  if (moveFrameRightBtn) {
-
-    moveFrameRightBtn.disabled =
-      isAnimating || !hasAnimation || activeFrame >= frames.length - 1;
-
-  }
-
   // Play Next Frame button.
 
   if (playNextFrameBtn) {
@@ -1900,7 +1983,7 @@ function addFrame() {
 
   editFrames(frames => {
 
-    const newFrame = deepCopy(frames[state.animation.activeFrame]);
+    const newFrame = deepCopy(frames[frames.length - 1]);
 
     // A new frame creates a new movement transition.
     newFrame.curvedPassPaths = {};
@@ -1910,10 +1993,11 @@ function addFrame() {
     delete newFrame.name;
 
     frames.push(newFrame);
+    const insertIndex = frames.length - 1;
 
     return {
       active: newFrame,
-      message: `Frame ${frames.length} created`
+      message: `Frame ${insertIndex + 1} created`
     };
 
   });
@@ -2300,21 +2384,7 @@ deleteFrameBtn?.addEventListener('click', () => {
 
 });
 
-moveFrameLeftBtn?.addEventListener('click', () => {
-
-  if (state.animation) moveFrameBy(state.animation.activeFrame, -1);
-
-});
-
-moveFrameRightBtn?.addEventListener('click', () => {
-
-  if (state.animation) moveFrameBy(state.animation.activeFrame, 1);
-
-});
-
-
 // Smoothly move the board from its current position to a target frame.
-
 function animateToFrame(targetIndex) {
 
   return new Promise(resolve => {
@@ -8473,8 +8543,10 @@ document.getElementById('resetFieldBtn').addEventListener(
     state.fieldView = 'full';
     applyPitchView();
 
-    // New players have new IDs, so start a fresh animation.
-    state.animation = null;
+    state.animation = {
+      frames: [captureFrame()],
+      activeFrame: 0
+    };
 
     state.groups = [];
 
