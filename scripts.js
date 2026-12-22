@@ -10460,12 +10460,75 @@ function closeCustomDropdowns(except = null) {
 
     if (dropdown === except) return;
 
+    const menu = document.getElementById(
+      `${dropdown.previousElementSibling?.id}CustomMenu`
+    );
+
+    // Put a floating menu back inside its dropdown.
+    if (menu?.classList.contains('is-floating-open')) {
+      dropdown.appendChild(menu);
+      menu.classList.remove('is-floating-open');
+
+      menu.style.removeProperty('position');
+      menu.style.removeProperty('top');
+      menu.style.removeProperty('left');
+      menu.style.removeProperty('width');
+      menu.style.removeProperty('max-height');
+      menu.style.removeProperty('z-index');
+    }
+
     dropdown.classList.remove('is-open');
 
     dropdown.querySelector('.tactcl-dropdown-trigger')
       ?.setAttribute('aria-expanded', 'false');
 
   });
+
+}
+
+
+function openMobileDropdown(dropdown, trigger) {
+
+  // Only activate this behavior in vertical mobile layout.
+  if (!window.matchMedia(
+    '(max-width: 620px) and (orientation: portrait)'
+  ).matches) {
+    return;
+  }
+
+  const menu = dropdown.querySelector('.tactcl-dropdown-menu');
+
+  if (!menu) return;
+
+  const rect = trigger.getBoundingClientRect();
+
+  // Calculate the available space above the dropdown.
+  const availableAbove = Math.max(80, rect.top - 12);
+
+  const maxHeight = Math.min(260, availableAbove);
+
+  const menuWidth = Math.min(rect.width, window.innerWidth - 16);
+
+  const left = Math.max(
+    8,
+    Math.min(rect.left, window.innerWidth - menuWidth - 8)
+  );
+
+  // Move the menu outside the scrolling mobile dock.
+  document.body.appendChild(menu);
+
+  menu.classList.add('is-floating-open');
+
+  menu.style.position = 'fixed';
+  menu.style.left = `${left}px`;
+  menu.style.width = `${menuWidth}px`;
+  menu.style.maxHeight = `${maxHeight}px`;
+  menu.style.zIndex = '20000';
+
+  // Position it above the trigger.
+  const menuHeight = Math.min(menu.scrollHeight, maxHeight);
+
+  menu.style.top = `${Math.max(8, rect.top - menuHeight - 7)}px`;
 
 }
 
@@ -10483,7 +10546,9 @@ function updateCustomDropdownDisplay(select) {
       select.selectedOptions[0]?.textContent || 'Select';
   }
 
-  dropdown.querySelectorAll('.tactcl-dropdown-option').forEach(option => {
+  const menu = document.getElementById(`${select.id}CustomMenu`);
+
+  menu?.querySelectorAll('.tactcl-dropdown-option').forEach(option => {
 
     const selected = option.dataset.value === select.value;
 
@@ -10502,7 +10567,9 @@ function buildCustomDropdownOptions(select) {
 
   if (!dropdown?.classList.contains('tactcl-dropdown')) return;
 
-  const menu = dropdown.querySelector('.tactcl-dropdown-menu');
+  const menu = document.getElementById(`${select.id}CustomMenu`);
+
+  if (!menu) return;
 
   menu.innerHTML = '';
 
@@ -10511,13 +10578,9 @@ function buildCustomDropdownOptions(select) {
     const option = document.createElement('button');
 
     option.type = 'button';
-
     option.className = 'tactcl-dropdown-option';
-
     option.setAttribute('role', 'option');
-
     option.dataset.value = nativeOption.value;
-
     option.textContent = nativeOption.textContent;
 
     option.addEventListener('click', event => {
@@ -10619,11 +10682,18 @@ function initializeCustomDropdowns() {
 
       const shouldOpen = !dropdown.classList.contains('is-open');
 
-      closeCustomDropdowns(dropdown);
+      if (!shouldOpen) {
+        closeCustomDropdowns();
+        return;
+      }
 
-      dropdown.classList.toggle('is-open', shouldOpen);
+      closeCustomDropdowns();
 
-      trigger.setAttribute('aria-expanded', String(shouldOpen));
+      dropdown.classList.add('is-open');
+
+      trigger.setAttribute('aria-expanded', 'true');
+
+      openMobileDropdown(dropdown, trigger);
 
     });
 
@@ -10648,7 +10718,7 @@ function initializeCustomDropdowns() {
   // Close menus when clicking elsewhere.
   document.addEventListener('click', event => {
 
-    if (!event.target.closest('.tactcl-dropdown')) {
+    if (!event.target.closest('.tactcl-dropdown, .tactcl-dropdown-menu')) {
       closeCustomDropdowns();
     }
 

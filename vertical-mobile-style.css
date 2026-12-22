@@ -642,64 +642,98 @@
     padding: 5px 10px;
   }
 
-  /* All four bars share one size and position, and scroll up and down */
+  /* All four bars share one size and position, and scroll sideways */
   .mobile-dock-current {
     height: var(--mobile-bar-height);
     min-height: var(--mobile-bar-height);
     max-height: var(--mobile-bar-height);
-    align-items: flex-start;
-    overflow-x: hidden;
-    overflow-y: auto;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
     overscroll-behavior: contain;
-    touch-action: pan-x pan-y;
+    touch-action: pan-x;
   }
   .mobile-dock-panel.active {
-    flex-shrink: 0;
-    margin: auto 0;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    min-width: 100%;
   }
-  .mobile-dock-panel .sidebar-section {
+  .mobile-dock-panel .sidebar-section,
+  .mobile-dock-panel
+    .sidebar-section
+    > div:not([hidden]):not(.hidden):not(.tool-grid):not(.team-switch) {
+    display: flex;
+    flex-direction: row;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    margin: 0;
     padding: 0;
     border: 0;
   }
+  .mobile-dock-panel .sidebar-section > * {
+    flex: 0 0 auto;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+  .mobile-dock-panel .tool-grid {
+    min-width: calc(100vw - 92px);
+  }
+  .mobile-dock-panel .team-switch {
+    width: 130px;
+    margin: 0;
+  }
+  .mobile-dock-panel .team-color-field {
+    min-width: 80px;
+  }
   .mobile-dock-panel .field-label {
-    margin: 4px 0 2px;
+    margin: 0;
+    white-space: nowrap;
   }
-  #mobileAnimationPanel .animation-toolbar:not([hidden]) {
-    flex-wrap: wrap;
-    width: 100% !important;
-    min-width: 0;
-    height: auto;
+  .mobile-dock-panel .color-control {
+    height: 28px;
   }
-  #mobileAnimationPanel .animation-actions {
-    flex-wrap: wrap;
+  .mobile-dock-panel .select-control,
+  .mobile-dock-panel .field-size-select {
+    width: 130px;
+    min-height: 32px;
+    padding: 5px;
   }
-  #mobileAnimationPanel .frame-list {
-    max-width: 100%;
+  .mobile-dock-panel .switch-row {
+    gap: 8px;
+    white-space: nowrap;
   }
 
-  /* Dropdowns open upward (Safari 27+, Chrome 135+) */
-  @supports (appearance: base-select) {
-    .mobile-dock-panel select,
-    .mobile-dock-panel select::picker(select) {
-      appearance: base-select;
-    }
-    .mobile-dock-panel select {
-      box-sizing: border-box;
-      width: 100%;
-    }
-    .mobile-dock-panel select::picker(select) {
-      position-area: block-start span-inline-end;
-      position-try-fallbacks: none;
-      min-width: anchor-size(width);
-      max-height: 45dvh;
-      overflow-y: auto;
-      margin: 0 0 4px;
-      padding: 4px;
-      background: var(--button);
-      color: #263449;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-    }
+  /* Keep the Flip button clear of the scrolling settings */
+  .mobile-dock-panel.active:has(.field-size-select) {
+    padding-right: 0;
+  }
+  .mobile-dock-current:has(.mobile-dock-panel.active .field-size-select) {
+    border-right: 102px solid var(--panel);
+  }
+
+  /* Floating custom dropdowns — vertical mobile only */
+  .tactcl-dropdown-menu.is-floating-open {
+    position: fixed !important;
+    box-sizing: border-box;
+    min-width: 0 !important;
+
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+
+    transform: none !important;
+    transform-origin: bottom center;
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+
+    z-index: 20000 !important;
   }
 }
 
