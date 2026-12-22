@@ -4,7 +4,7 @@
    ========================================================= */
 
 @media screen and (max-width: 620px) and (orientation: portrait) {
-  :root { --mobile-dock-height: 148px; }
+  :root { --mobile-dock-height: 66px; }
 
   html, body {
     width: 100%; height: 100%; min-height: 100%;
@@ -71,16 +71,15 @@
   .pitch-stage.vertical,
   .pitch-stage.vertical.view-half,
   .pitch-stage.vertical.view-free {
-    width: min(100%, calc((100dvh - 205px) * 760 / 1060)) !important;
+    width: min(100%, calc((100dvh - 180px - env(safe-area-inset-bottom)) * 760 / 1100)) !important;
     max-width: 100%; height: auto !important;
-    max-height: calc(100dvh - 205px); aspect-ratio: 760 / 1060 !important;
+    max-height: 100%; aspect-ratio: 760 / 1100 !important;
     min-height: 0; min-width: 0; flex: 0 1 auto;
     align-self: center; justify-self: center; margin: auto;
     transform: none !important;
   }
   .pitch-stage:not(.vertical) {
-    width: min(100%, calc((100dvh - 205px) * 760 / 1060)) !important;
-    aspect-ratio: 760 / 1060 !important;
+    width: 100% !important; aspect-ratio: 1100 / 760 !important;
   }
   .pitch { border-width: 3px; touch-action: none; }
 
@@ -180,6 +179,105 @@
   .toast { bottom: calc(var(--mobile-dock-height) + 12px + env(safe-area-inset-bottom)); }
   .workspace-footer, .sidebar-footer, .site-footer { display: none !important; }
   .mobile-dock-panel .switch { flex: 0 0 auto; }
+
+  /* ===== Mockup styling ===== */
+
+  /* Header */
+  .topbar { padding: 0 12px; border-bottom: 1px solid rgba(255,255,255,.14); }
+  .brand { padding-right: 10px; border-right: 1px solid rgba(255,255,255,.3); }
+  .board-title { align-items: center; gap: 7px; padding-left: 4px; color: #fff; }
+  .status-dot { display: block; flex: 0 0 8px; width: 8px; height: 8px; background: #2fd566; }
+  .board-title::after {
+    content: ""; flex: 0 0 6px; width: 6px; height: 6px; margin-top: -3px;
+    border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+  .top-actions #loginBtn {
+    padding: 8px 12px; font-size: 12px; color: #fff; background: transparent;
+    border: 1px solid rgba(255,255,255,.28); border-radius: 8px;
+  }
+
+  /* Edge-to-edge grass under a navy icon toolbar */
+  .workspace { padding: 0 0 calc(var(--mobile-dock-height) + env(safe-area-inset-bottom)); gap: 4px; background: #2d8054; }
+  .workspace-toolbar { height: 44px; padding: 0; background: var(--navy); border: 0; }
+  .view-actions { gap: 0; height: 100%; padding: 0 24px; }
+  .view-actions .btn,
+  .view-actions .btn:hover {
+    min-height: 44px; padding: 0; background: transparent;
+    border: 0; border-radius: 0; color: #fff; box-shadow: none;
+  }
+  #undoBtn, #redoBtn, #flipBtn, #resetFieldBtn { font-size: 0 !important; }
+  #flipBtn, #resetFieldBtn { border-left: 1px solid rgba(255,255,255,.35) !important; }
+  #flipBtn, #resetFieldBtn { height: 28px; min-height: 28px !important; align-self: center; }
+  #undoBtn > *, #redoBtn > *, #flipBtn > *, #resetFieldBtn > * { display: none; }
+
+  #undoBtn::before, #redoBtn::before, #flipBtn::before, #resetFieldBtn::before,
+  .mobile-category-trigger::before, .mobile-category-option::before {
+    content: ""; flex: 0 0 auto; width: 22px; height: 22px; background: currentColor;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+  }
+  #undoBtn { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3 4 8l5 5M4 8h10a6 6 0 0 1 0 12H9'/%3E%3C/svg%3E"); }
+  #redoBtn { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 3 5 5-5 5m5-5H10a6 6 0 0 0 0 12h5'/%3E%3C/svg%3E"); }
+  #flipBtn { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 4v16L1 12zM14 4v16l9-8z'/%3E%3C/svg%3E"); }
+  #resetFieldBtn { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6a9 9 0 1 0 6-3M5 2v5h5'/%3E%3C/svg%3E"); }
+
+  /* Floating rounded dock */
+  .mobile-dock {
+    left: 6px; right: 6px; bottom: calc(6px + env(safe-area-inset-bottom));
+    min-height: 56px; padding: 5px 6px; gap: 6px; border-radius: 16px;
+    background: var(--navy); border: 1px solid rgba(255,255,255,.18);
+  }
+  .mobile-category-trigger {
+    width: 44px; height: 44px; flex-basis: 44px; font-size: 0;
+    background: transparent; border: 2px solid #0a6cff;
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z'/%3E%3C/svg%3E");
+  }
+  .mobile-category-trigger > * { display: none; }
+  .mobile-dock-current { padding-left: 6px; border-left: 1px solid rgba(255,255,255,.3); }
+
+  /* Board tools: one row of icons */
+  .mobile-dock-panel .tool-grid { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; }
+  .mobile-dock-panel .tool-button,
+  .mobile-dock-panel .tool-button:not(.active):hover {
+    flex: 1 0 40px; min-height: 42px; color: #fff; background: transparent;
+    border: 0; border-radius: 8px; box-shadow: none;
+  }
+  .mobile-dock-panel .tool-button + .tool-button { border-left: 1px solid rgba(255,255,255,.2); }
+  .mobile-dock-panel .tool-button.active { background: #0a6cff; color: #fff; box-shadow: none; }
+  /* Labels are hidden only on buttons that have an icon to show */
+  .mobile-dock-panel .tool-button:has(.tool-icon) { font-size: 0; }
+  .mobile-dock-panel .tool-button .tool-icon,
+  .mobile-dock-panel .tool-button.active .tool-icon { width: auto; font-size: 21px; color: #fff; }
+
+  /* Text on the navy dock */
+  .mobile-dock-panel .field-label,
+  .mobile-dock-panel .switch-row { color: #fff; }
+
+  /* Category pop-up with pointer */
+  .mobile-category-menu {
+    left: 0; bottom: calc(100% + 10px); gap: 0; width: min(210px, calc(100vw - 16px));
+    background: var(--navy); border-radius: 12px;
+  }
+  .mobile-dock.menu-open .mobile-category-menu { padding: 6px; }
+  .mobile-dock.menu-open::before {
+    content: ""; position: absolute; left: 20px; bottom: calc(100% + 3px);
+    border: 8px solid transparent; border-bottom: 0; border-top-color: var(--navy);
+  }
+  .mobile-category-option,
+  .mobile-category-option[aria-pressed="true"] {
+    display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 8px 10px;
+    background: transparent; color: #fff; outline: 0; font-weight: 500;
+  }
+  .mobile-category-option[aria-pressed="true"] { background: rgba(255,255,255,.1); }
+  .mobile-category-option:focus-visible,
+  .mobile-category-trigger:focus-visible,
+  .view-actions .btn:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+  .mobile-category-option::before { width: 20px; height: 20px; }
+  /* Menu order: Team, Animation, Board Tools, Settings */
+  .mobile-category-option:nth-of-type(1) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3Ccircle cx='4' cy='10' r='2.5'/%3E%3Ccircle cx='20' cy='10' r='2.5'/%3E%3Cpath d='M5 21c0-11 14-11 14 0zM0 19c0-6 4-7 6-5l-2 5zM24 19c0-6-4-7-6-5l2 5z'/%3E%3C/svg%3E"); }
+  .mobile-category-option:nth-of-type(2) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 3l16 9-16 9z'/%3E%3C/svg%3E"); }
+  .mobile-category-option:nth-of-type(3) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 3h4l5 15h2v3H3v-3h2z'/%3E%3C/svg%3E"); }
+  .mobile-category-option:nth-of-type(4) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black'%3E%3Ccircle cx='12' cy='12' r='5.5' stroke-width='5'/%3E%3Cpath stroke-width='4' d='M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M20 4l-3 3M7 17l-3 3'/%3E%3C/svg%3E"); }
 }
 
 @media screen and (max-width: 620px) and (orientation: portrait) and (prefers-reduced-motion: reduce) {
