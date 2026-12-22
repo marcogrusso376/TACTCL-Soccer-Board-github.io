@@ -6,6 +6,7 @@
 @media screen and (max-width: 620px) and (orientation: portrait) {
   :root {
     --mobile-dock-height: 66px;
+    --mobile-bar-height: 56px;
   }
 
   html,
@@ -622,6 +623,83 @@
   }
   .mobile-category-option:nth-of-type(4) {
     --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black'%3E%3Ccircle cx='12' cy='12' r='5.5' stroke-width='5'/%3E%3Cpath stroke-width='4' d='M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M20 4l-3 3M7 17l-3 3'/%3E%3C/svg%3E");
+  }
+
+  /* Small Undo / Redo / Reset buttons, top left under the logo */
+  .workspace-toolbar {
+    justify-content: flex-start;
+    padding: 0 4px;
+  }
+  .view-actions {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  .view-actions #undoBtn,
+  .view-actions #redoBtn,
+  .view-actions #resetFieldBtn {
+    flex: 0 0 auto;
+    min-height: 30px;
+    padding: 5px 10px;
+  }
+
+  /* All four bars share one size and position, and scroll up and down */
+  .mobile-dock-current {
+    height: var(--mobile-bar-height);
+    min-height: var(--mobile-bar-height);
+    max-height: var(--mobile-bar-height);
+    align-items: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-x pan-y;
+  }
+  .mobile-dock-panel.active {
+    flex-shrink: 0;
+    margin: auto 0;
+  }
+  .mobile-dock-panel .sidebar-section {
+    padding: 0;
+    border: 0;
+  }
+  .mobile-dock-panel .field-label {
+    margin: 4px 0 2px;
+  }
+  #mobileAnimationPanel .animation-toolbar:not([hidden]) {
+    flex-wrap: wrap;
+    width: 100% !important;
+    min-width: 0;
+    height: auto;
+  }
+  #mobileAnimationPanel .animation-actions {
+    flex-wrap: wrap;
+  }
+  #mobileAnimationPanel .frame-list {
+    max-width: 100%;
+  }
+
+  /* Dropdowns open upward (Safari 27+, Chrome 135+) */
+  @supports (appearance: base-select) {
+    .mobile-dock-panel select,
+    .mobile-dock-panel select::picker(select) {
+      appearance: base-select;
+    }
+    .mobile-dock-panel select {
+      box-sizing: border-box;
+      width: 100%;
+    }
+    .mobile-dock-panel select::picker(select) {
+      position-area: block-start span-inline-end;
+      position-try-fallbacks: none;
+      min-width: anchor-size(width);
+      max-height: 45dvh;
+      overflow-y: auto;
+      margin: 0 0 4px;
+      padding: 4px;
+      background: var(--button);
+      color: #263449;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
   }
 }
 
