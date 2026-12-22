@@ -151,6 +151,10 @@ function prepareCloneForExport(clonedDocument) {
 const pitch = document.getElementById('pitch');
 const pitchStage = document.querySelector('.pitch-stage');
 
+function isPitchVisuallyVertical() {
+  return pitchStage.classList.contains('vertical');
+}
+
 const fieldOrientationSelect =
   document.getElementById('fieldOrientationToggle');
 const fieldOrientationToggle = fieldOrientationSelect;
@@ -3521,7 +3525,7 @@ function coordsFromEvent(event) {
   let y = (event.clientY - rect.top) / rect.height * 100;
 
   // Convert screen coordinates back into pitch coordinates.
-  if (state.fieldOrientation === 'vertical') {
+  if (isPitchVisuallyVertical()) {
     const oldX = x;
     const oldY = y;
 
@@ -7560,7 +7564,7 @@ function createTextElement(drawing, index, svgNamespace) {
   // The vertical pitch is rotated with CSS, so turn the text back upright.
   const rotation =
     (Number(drawing.rotation) || 0) +
-    (state.fieldOrientation === 'vertical' ? 90 : 0);
+    (isPitchVisuallyVertical() ? 90 : 0);
 
   const fontSize = Number(drawing.fontSize) || 20;
 
@@ -8189,7 +8193,7 @@ function initTextPanel() {
       // The handle sits above the text, so straight up means 0 degrees.
       let angle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
 
-      if (state.fieldOrientation === 'vertical') {
+      if (isPitchVisuallyVertical()) {
         angle -= 90;
       }
 
