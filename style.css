@@ -294,9 +294,33 @@ button {
   background: var(--button);
   padding: 4px;
   border-radius: 8px;
+  position: relative;
+  isolation: isolate;
+}
+
+/* Sliding active background */
+.team-switch::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 14px) / 2);
+  background: white;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px #17223514;
+  transition: transform 0.22s ease;
+  z-index: -1;
+}
+
+/* Move background when Away is active */
+.team-switch:has(.team-tab[data-team="away"].active)::before {
+  transform: translateX(calc(100% + 6px));
 }
 
 .team-tab {
+  position: relative;
+  z-index: 1;
   border: 0;
   border-radius: 6px;
   padding: 9px 5px;
@@ -304,12 +328,13 @@ button {
   background: transparent;
   font-size: 11px;
   font-weight: 700;
+  transition: color 0.16s ease;
 }
 
 .team-tab.active {
-  background: white;
+  background: transparent;
   color: var(--text);
-  box-shadow: 0 1px 4px #17223514;
+  box-shadow: none;
 }
 
 .team-dot,
@@ -5220,4 +5245,177 @@ html.view-switching *::after {
 ::view-transition-old(timeline-bar),
 ::view-transition-new(timeline-bar) {
   pointer-events: none;
+}
+
+/* =========================================================
+   SUBTLE UI HOVER FEEDBACK
+   Color-only interaction polish. No dimensions or spacing changed.
+   ========================================================= */
+
+/* Home / Away team selector */
+.team-tab {
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.team-tab:not(.active):hover {
+  background: #e8edf4;
+  color: #263449;
+}
+
+.team-tab.active:hover {
+  background: #f1f4f8;
+}
+
+/* Jersey and goalkeeper color controls */
+.team-color-field .field-label {
+  transition: color 0.16s ease;
+}
+
+.team-color-field .color-control {
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.team-color-field:hover .field-label {
+  color: #c9c0ff;
+}
+
+.team-color-field:hover .color-control {
+  background: #f3f5fa;
+  border-color: #a092f0;
+}
+
+/* Sidebar switches */
+.switch-row {
+  transition: color 0.16s ease;
+}
+
+.switch-row:hover {
+  color: #ffffff;
+}
+
+.switch-row .switch-slider {
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.switch-row:hover .switch-slider {
+  box-shadow: 0 0 0 2px rgba(160, 146, 240, 0.2);
+}
+
+/* Right-side options panels */
+.style-button,
+#toolOptionsContent .group-panel button,
+#toolOptionsContent .group-panel input,
+#toolOptionsContent .group-panel select,
+#toolOptionsContent .group-panel textarea {
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.style-button:not(.active):hover {
+  background: #e8eaf3;
+  border-color: #a092f0;
+  color: #29205f;
+}
+
+.style-button.active:hover {
+  background: #d9d3f5;
+  border-color: #6f5bd0;
+}
+
+#toolOptionsContent .group-panel button:hover:not(:disabled) {
+  border-color: #a092f0;
+}
+
+#toolOptionsContent .group-panel input:not([type="color"]):hover,
+#toolOptionsContent .group-panel select:hover,
+#toolOptionsContent .group-panel textarea:hover {
+  border-color: #a092f0;
+}
+
+.tool-options-panel .close-tool-options {
+  transition: color 0.16s ease;
+}
+
+.tool-options-panel .close-tool-options:hover {
+  color: #c9c0ff;
+}
+
+/* Workspace controls beside / below the pitch */
+.view-actions .btn {
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.view-actions .btn:hover {
+  background: #e9eef8;
+  border-color: #a092f0;
+  color: #29205f;
+  transform: none;
+}
+
+/* Animation timeline and its controls */
+.frame-button,
+.animation-actions .icon-btn,
+#animationSpeed {
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.frame-button:not(.active):hover {
+  background: #edf0fa;
+  border-color: #a092f0;
+  color: #29205f;
+}
+
+.frame-button.active:hover {
+  background: #7562d5;
+  border-color: #37259a;
+}
+
+.animation-actions .icon-btn:hover:not(:disabled) {
+  background: #edf0fa;
+  border-color: #a092f0;
+  color: #29205f;
+}
+
+#animationSpeed:hover {
+  background: #f5f3ff;
+  border-color: #a092f0;
+}
+
+.animation-curve-toggle {
+  transition: color 0.16s ease;
+}
+
+.animation-curve-toggle:hover {
+  color: #37259a;
+}
+
+/* Keep the legal footer at the bottom of the sidebar */
+.sidebar {
+  min-height: calc(100vh - 68px);
+}
+
+.sidebar-section:has(.site-footer) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.site-footer {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+/* Keep legal links consistently in the bottom 20% of the sidebar */
+.sidebar {
+  position: relative;
+}
+
+.site-footer {
+  position: absolute;
+  top: 88%;
+  left: 17px;
+  right: 17px;
+  margin-top: 0;
+  transform: translateY(-50%);
+  padding-top: 10px;
+  z-index: 2;
 }
