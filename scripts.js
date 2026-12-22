@@ -153,6 +153,7 @@ const pitchStage = document.querySelector('.pitch-stage');
 
 const fieldOrientationSelect =
   document.getElementById('fieldOrientationToggle');
+const fieldOrientationToggle = fieldOrientationSelect;
 
 const playersLayer = document.getElementById('playersLayer');
 const drawingLayer = document.getElementById('drawingLayer');
@@ -250,19 +251,19 @@ function getAnimationSpeed() {
 
 function applyFieldOrientation() {
 
-  pitchStage.classList.toggle(
-    'vertical',
-    state.fieldOrientation === 'vertical'
-  );
+  // Portrait phones always use a vertical pitch. This is a presentation
+  // override only: it does not overwrite the tactic's saved orientation.
+  const portraitPhone = window.matchMedia(
+    '(max-width: 620px) and (orientation: portrait)'
+  ).matches;
+  const vertical = portraitPhone || state.fieldOrientation === 'vertical';
 
-  fieldOrientationToggle.checked =
-    state.fieldOrientation === 'vertical';
-
+  pitchStage.classList.toggle('vertical', vertical);
+  fieldOrientationToggle.checked = vertical;
+  fieldOrientationToggle.disabled = portraitPhone;
   document.getElementById('fieldOrientationLabel').textContent =
-    state.fieldOrientation === 'vertical'
-      ? 'Vertical field'
-      : 'Horizontal field';
-
+    portraitPhone ? 'Vertical field (automatic)' :
+      (vertical ? 'Vertical field' : 'Horizontal field');
 
   syncAnimationToolbarWidth();
 }
@@ -11553,3 +11554,136 @@ confirmDeleteAccountBtn.addEventListener('click', async () => {
       deleteAccountConfirmText.value.trim() !== 'DELETE';
   }
 });
+
+
+/* =========================================================
+   MOBILE CATEGORY DOCK — REUSES EXISTING CONTROL ELEMENTS
+   ========================================================= */
+(function initMobileCategoryDock() {
+  const mobileQuery = window.matchMedia(
+    '(max-width: 620px) and (orientation: portrait)'
+  );
+  const app = document.querySelector('.app-shell');
+  const sidebar = document.querySelector('.sidebar');
+  const teamSection = sidebar?.querySelector('.sidebar-section:first-child');
+  const toolsSection = sidebar?.querySelector('.sidebar-section:nth-child(2)');
+  if (!app || !sidebar || !teamSection || !toolsSection) return;
+
+  const dock = document.createElement('nav');
+  dock.className = 'mobile-dock';
+  dock.id = 'mobileCategoryDock';
+  dock.setAttribute('aria-label', 'Mobile board controls');
+  dock.innerHTML = `
+    <button class="mobile-category-trigger" type="button" aria-label="Open control categories" aria-expanded="false">☷</button>
+    <div class="mobile-category-menu" aria-label="Control categories">
+      <button class="mobile-category-option" type="button" data-category="team" aria-pressed="false">Team Options</button>
+      <button class="mobile-category-option" type="button" data-category="animation" aria-pressed="false">Animation Options</button>
+      <button class="mobile-category-option" type="button" data-category="tools" aria-pressed="false">Board Tools</button>
+      <button class="mobile-category-option" type="button" data-category="settings" aria-pressed="false">Additional Settings</button>
+    </div>
+    <div class="mobile-dock-current">
+      <section class="mobile-dock-panel" id="mobileTeamPanel"></section>
+      <section class="mobile-dock-panel" id="mobileAnimationPanel">
+        <p class="mobile-animation-hint">Create or add an animation frame to use the timeline controls.</p>
+      </section>
+      <section class="mobile-dock-panel" id="mobileToolsPanel"></section>
+      <section class="mobile-dock-panel" id="mobileSettingsPanel"></section>
+    </div>`;
+  app.appendChild(dock);
+
+  const panels = {
+    team: dock.querySelector('#mobileTeamPanel'),
+    animation: dock.querySelector('#mobileAnimationPanel'),
+    tools: dock.querySelector('#mobileToolsPanel'),
+    settings: dock.querySelector('#mobileSettingsPanel')
+  };
+  const moved = [];
+  const move = (node, target) => {
+    if (!node || !target) return;
+    const marker = document.createComment(`mobile-slot:${node.id || node.className || node.tagName}`);
+    node.parentNode.insertBefore(marker, node);
+    moved.push({ node, marker });
+    target.appendChild(node);
+  };
+
+  const moveControlsIntoDock = () => {
+    move(teamSection, panels.team);
+    move(toolsSection.querySelector('.tool-grid'), panels.tools);
+    // Group, zone, standards, and overlay toggles are already owned by
+    // #toolOptionsContent; leave them there for the existing tool panel.
+    move(document.getElementById('animationToolbar'), panels.animation);
+
+    const settingNodes = [
+      document.getElementById('fieldOrientationToggle')?.closest('.switch-row'),
+      document.getElementById('standardsToggle')?.closest('.switch-row'),
+      document.getElementById('showAllPlayerNamesToggle')?.closest('.switch-row'),
+      document.getElementById('possessionZonesRow'),
+      document.getElementById('channelsRow'),
+      ...document.querySelectorAll('.workspace-toolbar > .field-size-setting')
+    ];
+    settingNodes.forEach(node => move(node, panels.settings));
+  };
+
+  const trigger = dock.querySelector('.mobile-category-trigger');
+  const menuButtons = [...dock.querySelectorAll('.mobile-category-option')];
+  let activeCategory = null;
+  const icons = { team: '♟', animation: '▶', tools: '✎', settings: '⚙' };
+
+  function closeMenu() {
+    dock.classList.remove('menu-open');
+    trigger.setAttribute('aria-expanded', 'false');
+  }
+  function selectCategory(category) {
+    activeCategory = category;
+    Object.entries(panels).forEach(([key, panel]) => {
+      panel.classList.toggle('active', key === category);
+    });
+    menuButtons.forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.category === category));
+    });
+    trigger.textContent = icons[category];
+    trigger.setAttribute('aria-label', `${category} controls; open categories`);
+    closeMenu();
+  }
+
+  trigger.addEventListener('click', event => {
+    event.stopPropagation();
+    const open = dock.classList.toggle('menu-open');
+    trigger.setAttribute('aria-expanded', String(open));
+  });
+  menuButtons.forEach(button => button.addEventListener('click', () => {
+    selectCategory(button.dataset.category);
+  }));
+  document.addEventListener('pointerdown', event => {
+    if (!dock.contains(event.target)) closeMenu();
+  });
+
+  function restoreDesktopNodes() {
+    moved.slice().reverse().forEach(({ node, marker }) => {
+      if (marker.parentNode) marker.parentNode.insertBefore(node, marker);
+      marker.remove();
+    });
+    moved.length = 0;
+  }
+
+  if (mobileQuery.matches) {
+    moveControlsIntoDock();
+    selectCategory('team');
+  } else {
+    dock.hidden = true;
+  }
+
+  mobileQuery.addEventListener('change', event => {
+    if (event.matches) {
+      if (!moved.length) moveControlsIntoDock();
+      dock.hidden = false;
+      if (!activeCategory) selectCategory('team');
+      applyFieldOrientation();
+    } else {
+      dock.hidden = true;
+      closeMenu();
+      restoreDesktopNodes();
+      applyFieldOrientation();
+    }
+  });
+})();
