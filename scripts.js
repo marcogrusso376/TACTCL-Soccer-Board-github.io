@@ -151,10 +151,6 @@ function prepareCloneForExport(clonedDocument) {
 const pitch = document.getElementById('pitch');
 const pitchStage = document.querySelector('.pitch-stage');
 
-function isPitchVisuallyVertical() {
-  return pitchStage.classList.contains('vertical');
-}
-
 const fieldOrientationSelect =
   document.getElementById('fieldOrientationToggle');
 const fieldOrientationToggle = fieldOrientationSelect;
@@ -171,6 +167,25 @@ const deleteFrameBtn = document.getElementById('deleteFrameBtn');
 const playNextFrameBtn = document.getElementById('playNextFrameBtn');
 const playFullAnimationBtn = document.getElementById('playFullAnimationBtn');
 const animationSpeedSelect = document.getElementById('animationSpeed');
+
+
+function isPitchVisuallyVertical() {
+  const transform = window.getComputedStyle(pitch).transform;
+
+  if (!transform || transform === 'none') {
+    return false;
+  }
+
+  const match = transform.match(/matrix\(([^)]+)\)/);
+
+  if (!match) {
+    return false;
+  }
+
+  const [a, b, c, d] = match[1].split(',').map(Number);
+
+  return Math.abs(b) > 0.9 && Math.abs(c) > 0.9;
+}
 
 // Keep the vertical animation bar exactly as wide as the pitch.
 // Let CSS control the animation toolbar width in both orientations.
