@@ -63,6 +63,13 @@
       <button class="btn btn-quiet" id="importBtn">Open</button>
       <button class="btn btn-quiet" id="saveAsBtn">Save As</button>
       <button class="btn btn-quiet" id="saveCloudBtn" hidden>Add to My Tactics</button>
+      <button type="button" id="boardFileMenuToggle" class="board-file-menu-toggle"
+              aria-label="Board file actions" aria-expanded="false">⌄</button>
+      <div id="boardFileMenu" class="board-file-menu" hidden>
+        <button type="button" data-board-action="export">Export PNG / Video</button>
+        <button type="button" data-board-action="open">Open Tactic</button>
+        <button type="button" data-board-action="save">Save As</button>
+      </div>
       <div class="account-menu-container">
 
         <button class="btn btn-quiet" id="loginBtn">

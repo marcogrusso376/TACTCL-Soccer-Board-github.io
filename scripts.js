@@ -11776,3 +11776,63 @@ confirmDeleteAccountBtn.addEventListener('click', async () => {
     }
   });
 })();
+
+
+/* =========================================================
+   MOBILE BOARD FILE MENU
+   The menu reuses the existing Export, Open, and Save As actions.
+   ========================================================= */
+(() => {
+  const toggle = document.getElementById('boardFileMenuToggle');
+  const menu = document.getElementById('boardFileMenu');
+  const menuHome = toggle?.parentElement;
+
+  if (!toggle || !menu || !menuHome) return;
+
+  const closeMenu = () => {
+    menu.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    if (menu.parentElement !== menuHome) menuHome.appendChild(menu);
+    menu.style.removeProperty('top');
+    menu.style.removeProperty('left');
+  };
+
+  toggle.addEventListener('click', event => {
+    event.stopPropagation();
+
+    if (!menu.hidden) {
+      closeMenu();
+      return;
+    }
+
+    const rect = toggle.getBoundingClientRect();
+    document.body.appendChild(menu);
+    menu.hidden = false;
+    menu.style.left = `${Math.max(8, Math.min(rect.right - 166, window.innerWidth - 174))}px`;
+    menu.style.top = `${Math.min(rect.bottom + 7, window.innerHeight - menu.offsetHeight - 8)}px`;
+    toggle.setAttribute('aria-expanded', 'true');
+  });
+
+  menu.addEventListener('click', event => {
+    const action = event.target.closest('[data-board-action]')?.dataset.boardAction;
+    if (!action) return;
+
+    closeMenu();
+
+    if (action === 'export') document.getElementById('exportBtn')?.click();
+    if (action === 'open') document.getElementById('importBtn')?.click();
+    if (action === 'save') document.getElementById('saveAsBtn')?.click();
+  });
+
+  document.addEventListener('click', event => {
+    if (!menu.hidden && !menu.contains(event.target) && event.target !== toggle) {
+      closeMenu();
+    }
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !menu.hidden) closeMenu();
+  });
+
+  window.addEventListener('resize', closeMenu);
+})();

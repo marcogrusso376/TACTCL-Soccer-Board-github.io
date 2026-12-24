@@ -1,14 +1,19 @@
 /* =========================================================
    TACTCL — PORTRAIT PHONE INTERFACE
    Loaded after style.css. Desktop and landscape are untouched.
-   ========================================================= */
 
+   1. Page layout      5. Dock and category menu
+   2. Header           6. Dock panels (shared, team, settings)
+   3. Top buttons      7. Board tools
+   4. Pitch            8. Animation bar
+                       9. Pop-ups and overlays
+   ========================================================= */
 @media screen and (max-width: 620px) and (orientation: portrait) {
+  /* ---------- 1. Page layout ---------- */
   :root {
     --mobile-dock-height: 66px;
     --mobile-bar-height: 56px;
   }
-
   html,
   body {
     width: 100%;
@@ -21,31 +26,75 @@
   body {
     min-height: 100dvh;
   }
+  .app-shell {
+    display: flex !important;
+    flex-direction: column !important;
+    position: relative;
+    width: 100%;
+    height: calc(100dvh - 56px);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app-shell > .sidebar {
+    display: none !important;
+  }
+  .workspace {
+    order: 0;
+    display: flex !important;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 0;
+    padding: 7px 8px calc(var(--mobile-dock-height) + 10px);
+    overflow: hidden;
+    background: transparent;
+  }
+  .workspace-footer,
+  .sidebar-footer,
+  .site-footer {
+    display: none !important;
+  }
 
+  /* ---------- 2. Header ---------- */
   .topbar {
     height: 56px;
     min-height: 56px;
-    box-sizing: border-box;
-    padding: 0 10px;
-    gap: 8px;
     flex-shrink: 0;
+    box-sizing: border-box;
+    gap: 8px;
+    padding: 0 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   }
   .brand {
-    min-width: 0;
     flex: 0 0 auto;
+    min-width: 0;
+    padding-right: 10px;
+    border-right: 1px solid rgba(255, 255, 255, 0.3);
   }
   .brand-mark {
     width: 94px;
-    max-height: 40px;
     height: auto;
+    max-height: 40px;
   }
   .board-title {
+    position: relative;
     display: flex;
-    min-width: 0;
     flex: 1 1 auto;
-    gap: 4px;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding-left: 4px;
+    overflow: visible;
+    color: #fff;
     font-size: 12px;
-    overflow: hidden;
+  }
+  .board-title::after {
+    content: none;
+    display: none;
   }
   .board-name-button {
     max-width: 100%;
@@ -54,14 +103,21 @@
     white-space: nowrap;
     font-size: 12px;
   }
-  .status-dot,
+  .status-dot {
+    display: block;
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    background: #2fd566;
+  }
   .save-status {
     display: none;
   }
   .top-actions {
+    position: relative;
     flex: 0 0 auto;
+    gap: 5px;
     margin-left: auto;
-    gap: 3px;
   }
   .top-actions > .btn:not(#loginBtn),
   .top-actions > #saveCloudBtn {
@@ -71,80 +127,137 @@
     padding: 7px 9px;
     font-size: 10px;
   }
-
-  .app-shell {
-    display: flex !important;
-    flex-direction: column !important;
-    width: 100%;
-    height: calc(100dvh - 56px);
-    min-height: 0;
-    overflow: hidden;
-    position: relative;
-  }
-  /* Desktop sidebar is replaced by the category dock. */
-  .app-shell > .sidebar {
-    display: none !important;
+  .top-actions .account-menu-container {
+    order: 1;
   }
 
-  .workspace {
-    order: 0;
-    display: flex !important;
-    flex: 1 1 auto;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    width: 100%;
-    min-height: 0;
-    box-sizing: border-box;
-    padding: 7px 8px calc(var(--mobile-dock-height) + 10px);
-    gap: 7px;
-    overflow: hidden;
-  }
-
-  .workspace-toolbar {
-    width: 100%;
-    flex: 0 0 auto;
-    margin: 0;
-    padding: 0 2px;
-    display: flex;
-    flex-direction: row;
+  /* Board file menu */
+  .board-file-menu-toggle {
+    display: inline-flex;
+    flex: 0 0 24px;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    width: 24px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
   }
-  /* Format/view selectors are displayed in Additional Settings. */
+  .board-file-menu-toggle[aria-expanded="true"] {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .top-actions .board-file-menu-toggle {
+    order: 0;
+    flex-basis: 28px;
+    width: 28px;
+    height: 30px;
+    margin-right: 1px;
+  }
+  .board-file-menu {
+    display: block;
+    position: absolute;
+    z-index: 4000;
+    top: calc(100% + 9px);
+    right: 0;
+    width: 184px;
+    min-width: 166px;
+    padding: 6px;
+    border: 1px solid #597aa1;
+    border-radius: 10px;
+    background: #141b2e;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  }
+  .top-actions .board-file-menu {
+    left: auto;
+  }
+  .board-file-menu[hidden] {
+    display: none !important;
+  }
+  .board-file-menu button {
+    display: block;
+    width: 100%;
+    padding: 10px 11px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #e3eaf3;
+    font:
+      600 12px "DM Sans",
+      sans-serif;
+    text-align: left;
+    cursor: pointer;
+  }
+  .board-file-menu button:hover,
+  .board-file-menu button:focus-visible {
+    background: rgba(255, 255, 255, 0.12);
+    outline: none;
+  }
+  .board-file-menu button:active {
+    background: #244a70;
+  }
+
+  /* ---------- 3. Top buttons (Undo, Redo, Reset) ---------- */
+  .workspace-toolbar {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+    padding: 0 4px;
+  }
   .workspace-toolbar > .field-size-setting {
     display: none !important;
   }
   .view-actions {
     display: flex;
-    flex-direction: row;
     flex: 0 0 auto;
-    justify-content: center;
+    flex-direction: row;
+    justify-content: flex-start;
     gap: 6px;
-    margin: 0;
     width: 100%;
+    margin: 0;
   }
   .view-actions .btn {
     display: inline-flex;
+    flex: 1 1 0;
     align-items: center;
     justify-content: center;
     min-width: 0;
     min-height: 34px;
-    flex: 1 1 0;
     padding: 7px 4px;
     font-size: 10px;
     white-space: nowrap;
   }
   .view-actions #undoBtn,
-  .view-actions #redoBtn {
-    flex: 0.85 1 0;
+  .view-actions #redoBtn,
+  .view-actions #resetFieldBtn {
+    flex: 0 0 auto;
+    min-height: 30px;
+    padding: 5px 10px;
   }
-  .view-actions #resetFieldBtn,
-  .view-actions #flipBtn {
-    flex: 1.15 1 0;
+  .view-actions .btn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+  }
+  /* Flip shows only if it sits inside a dock panel */
+  #flipBtn {
+    display: none !important;
+  }
+  .mobile-dock-panel #flipBtn {
+    display: inline-flex !important;
+    flex: 0 0 auto;
+    width: 90px;
   }
 
+  /* ---------- 4. Pitch ---------- */
   .pitch-stage,
   .pitch-stage.vertical,
   .pitch-stage.vertical.view-half,
@@ -156,9 +269,9 @@
     max-width: 100%;
     height: auto !important;
     max-height: 100%;
-    aspect-ratio: 760 / 1100 !important;
-    min-height: 0;
     min-width: 0;
+    min-height: 0;
+    aspect-ratio: 760 / 1100 !important;
     flex: 0 1 auto;
     align-self: center;
     justify-self: center;
@@ -170,329 +283,14 @@
     touch-action: none;
   }
 
-  /* Fixed category dock; safe-area padding keeps it clear of phone chrome. */
-  .mobile-dock[hidden] {
-    display: none !important;
-  }
-  .mobile-dock {
-    position: fixed;
-    z-index: 1200;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    min-height: var(--mobile-dock-height);
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
-    background: rgba(20, 27, 46, 0.98);
-    border-top: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
-  }
-  .mobile-category-trigger {
-    width: 50px;
-    height: 50px;
-    flex: 0 0 50px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 50%;
-    color: #fff;
-    background: #244a70;
-    font-size: 21px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-  .mobile-dock-current {
-    min-width: 0;
-    flex: 1 1 auto;
-    max-height: 132px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    overflow-x: auto;
-    overflow-y: auto;
-    scrollbar-width: none;
-  }
-  .mobile-dock-current::-webkit-scrollbar {
-    display: none;
-  }
-  .mobile-category-menu {
-    position: absolute;
-    left: 12px;
-    bottom: calc(100% - 2px);
-    width: min(250px, calc(100vw - 24px));
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    padding: 0;
-    max-height: 0;
-    overflow: hidden;
-    opacity: 0;
-    transform: translateY(12px);
-    pointer-events: none;
-    transition:
-      max-height 0.22s ease,
-      opacity 0.18s ease,
-      transform 0.22s ease,
-      padding 0.22s ease;
-    background: #244a70;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 16px;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
-  }
-  .mobile-dock.menu-open .mobile-category-menu {
-    max-height: 300px;
-    padding: 9px;
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-  .mobile-category-option {
-    border: 0;
-    border-radius: 10px;
-    padding: 12px 14px;
-    background: #e4eaf2;
-    color: #17263a;
-    text-align: left;
-    font:
-      600 13px "DM Sans",
-      sans-serif;
-    cursor: pointer;
-  }
-  .mobile-category-option[aria-pressed="true"] {
-    background: #fff;
-    outline: 2px solid #836ce1;
-  }
-  .mobile-dock-panel {
-    display: none;
-    width: 100%;
-    min-width: 0;
-  }
-  .mobile-dock-panel.active {
-    display: block;
-  }
-  .mobile-dock-panel .sidebar-section {
-    display: block;
-    width: 100%;
-  }
-  .mobile-dock-panel .section-label {
-    display: none;
-  }
-  .mobile-dock-panel .team-switch {
-    margin: 0 0 7px;
-  }
-  .mobile-dock-panel .team-color-row {
-    gap: 7px;
-  }
-  .mobile-dock-panel .team-color-field {
-    min-width: 0;
-  }
-  .mobile-dock-panel .field-label {
-    font-size: 10px;
-  }
-  .mobile-dock-panel .color-control {
-    height: 34px;
-  }
-  .mobile-dock-panel .select-control,
-  .mobile-dock-panel .field-size-select {
-    min-height: 36px;
-    padding: 7px;
-    font-size: 12px;
-  }
-  .mobile-dock-panel .tool-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
-  }
-  .mobile-dock-panel .tool-button {
-    min-height: 40px;
-    justify-content: center;
-    padding: 6px 3px;
-    font-size: 10px;
-    gap: 3px;
-  }
-  .mobile-dock-panel .tool-button .shortcut-hint {
-    display: none;
-  }
-  .mobile-dock-panel .switch-row {
-    padding: 6px 0;
-    font-size: 11px;
-  }
-  .mobile-dock-panel .group-panel {
-    margin-top: 7px;
-    padding: 9px;
-    max-height: 22dvh;
-    overflow: auto;
-  }
-  .mobile-dock-panel .site-footer {
-    display: none;
-  }
-
-  .mobile-dock-panel#mobileAnimationPanel {
-    overflow-x: auto;
-  }
-  #mobileAnimationPanel .animation-toolbar:not([hidden]) {
-    display: flex !important;
-    width: max-content !important;
-    min-width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 3px;
-    overflow: visible;
-    gap: 6px;
-  }
-  .mobile-animation-hint {
-    margin: 0;
-    color: #fff;
-    font-size: 11px;
-    line-height: 1.3;
-  }
-  #mobileAnimationPanel:has(.animation-toolbar:not([hidden]))
-    .mobile-animation-hint {
-    display: none;
-  }
-  #mobileAnimationPanel .frame-list {
-    max-width: 42vw;
-    overflow-x: auto;
-  }
-  #mobileAnimationPanel .animation-actions {
-    flex-wrap: nowrap;
-    gap: 4px;
-  }
-  #mobileAnimationPanel .btn {
-    min-height: 34px;
-    padding: 5px 7px;
-    font-size: 10px;
-  }
-
-  /* Tool-specific settings appear just above the dock when needed. */
-  .tool-options-panel {
-    position: fixed;
-    z-index: 1150;
-    left: 8px;
-    right: 8px;
-    bottom: calc(var(--mobile-dock-height) + env(safe-area-inset-bottom) + 5px);
-    width: auto;
-    max-height: 0;
-    padding: 0 12px;
-    overflow: auto;
-    border: 0;
-    border-radius: 12px;
-    opacity: 0;
-    transform: translateY(10px);
-    pointer-events: none;
-    transition:
-      max-height 0.2s ease,
-      opacity 0.18s ease,
-      transform 0.2s ease;
-  }
-  .tool-options-panel.is-open {
-    width: auto;
-    max-height: 42dvh;
-    padding: 12px;
-    border: 1px solid var(--line);
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-
-  #closeToolOptions {
-    font-size: 0;
-  }
-  #closeToolOptions::before {
-    content: "← Back";
-    font-size: 12px;
-  }
-
-  .toast {
-    bottom: calc(
-      var(--mobile-dock-height) + 12px + env(safe-area-inset-bottom)
-    );
-  }
-  .workspace-footer,
-  .sidebar-footer,
-  .site-footer {
-    display: none !important;
-  }
-  .mobile-dock-panel .switch {
-    flex: 0 0 auto;
-  }
-
-  /* ===== Mockup styling ===== */
-
-  /* Header */
-  .topbar {
-    padding: 0 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  }
-  .brand {
-    padding-right: 10px;
-    border-right: 1px solid rgba(255, 255, 255, 0.3);
-  }
-  .board-title {
-    align-items: center;
-    gap: 7px;
-    padding-left: 4px;
-    color: #fff;
-  }
-  .status-dot {
-    display: block;
-    flex: 0 0 8px;
-    width: 8px;
-    height: 8px;
-    background: #2fd566;
-  }
-  .board-title::after {
-    content: "";
-    flex: 0 0 6px;
-    width: 6px;
-    height: 6px;
-    margin-top: -3px;
-    border: solid #fff;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-  }
-
-  .mobile-category-trigger::before,
-  .mobile-category-option::before {
-    content: "";
-    flex: 0 0 auto;
-    width: 22px;
-    height: 22px;
-    background: currentColor;
-    -webkit-mask: var(--icon) center / contain no-repeat;
-    mask: var(--icon) center / contain no-repeat;
-  }
-  /* Light blue page with crosses shows through from style.css */
-  .workspace {
-    background: transparent;
-  }
-  /* Flip lives in Additional Settings */
-  #flipBtn {
-    display: none !important;
-  }
-  body:has(.mobile-dock-panel.active .field-size-select) #flipBtn {
-    display: inline-flex !important;
-    position: fixed;
-    z-index: 1201;
-    right: 16px;
-    bottom: calc(17px + env(safe-area-inset-bottom));
-    width: 90px;
-  }
-  .mobile-dock-panel.active:has(.field-size-select) {
-    padding-right: 102px;
-  }
-
-  /* Vertical pitch, even without the .vertical class */
+  /* Full pitch turned upright */
   .pitch-stage:not(.vertical) .pitch {
+    top: 15.4545%;
     right: auto;
     bottom: auto;
+    left: -22.3684%;
     width: 144.7368%;
     height: 69.0909%;
-    left: -22.3684%;
-    top: 15.4545%;
     transform: rotate(-90deg);
     transform-origin: center center;
   }
@@ -516,96 +314,185 @@
     transform: translate(-50%, -50%) rotate(90deg);
   }
 
-  /* Category circle sits beside the bar, level with it */
+  /* Half field lies horizontally */
+  .app-shell .pitch-stage.view-half,
+  .app-shell .pitch-stage.vertical.view-half {
+    position: relative;
+    width: min(
+      100%,
+      calc((100dvh - 180px - env(safe-area-inset-bottom)) * 600 / 760)
+    ) !important;
+    height: auto !important;
+    aspect-ratio: 600 / 760 !important;
+    overflow: hidden;
+  }
+  .app-shell .pitch-stage.view-half .pitch,
+  .app-shell .pitch-stage.vertical.view-half .pitch {
+    top: 0;
+    right: auto;
+    bottom: auto;
+    left: 0;
+    width: 183.3333%;
+    height: 100%;
+    transform: none;
+  }
+  .app-shell .pitch-stage.view-half.view-half-away .pitch {
+    left: -83.3333%;
+  }
+  .app-shell .pitch-stage.view-half :is(.player, .ball, .cone) {
+    transform: translate(-50%, -50%) !important;
+  }
+  .app-shell .pitch-stage.view-half .player {
+    width: 7cqw;
+    height: 7cqw;
+    font-size: 4cqw;
+  }
+  .app-shell .pitch-stage.view-half .player-label {
+    font-size: 3cqw;
+  }
+  .app-shell .pitch-stage.view-half .ball {
+    width: 4cqw;
+    height: 4cqw;
+  }
+
+  /* ---------- 5. Dock and category menu ---------- */
   .mobile-dock {
-    left: 6px;
+    position: fixed;
+    z-index: 1200;
     right: 6px;
     bottom: calc(6px + env(safe-area-inset-bottom));
+    left: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
     min-height: 56px;
     padding: 0;
-    gap: 8px;
-    background: transparent;
     border: 0;
+    background: transparent;
     box-shadow: none;
   }
+  .mobile-dock[hidden] {
+    display: none !important;
+  }
   .mobile-category-trigger {
+    display: flex;
+    flex: 0 0 56px;
+    align-items: center;
+    justify-content: center;
     width: 56px;
     height: 56px;
-    flex-basis: 56px;
-    font-size: 0;
-    background: var(--panel);
     border: 2px solid var(--line);
+    border-radius: 50%;
+    background: var(--panel);
+    color: #fff;
+    font-size: 0;
+    cursor: pointer;
+    touch-action: manipulation;
     --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z'/%3E%3C/svg%3E");
   }
   .mobile-category-trigger > * {
     display: none;
   }
   .mobile-dock-current {
-    min-height: 56px;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 8px;
     box-sizing: border-box;
+    min-width: 0;
+    height: var(--mobile-bar-height);
+    min-height: var(--mobile-bar-height);
+    max-height: var(--mobile-bar-height);
     padding: 5px 7px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior: contain;
+    touch-action: pan-x;
+    scrollbar-width: none;
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 16px;
   }
-  .mobile-dock-panel .tool-grid {
-    display: flex;
-    overflow-x: auto;
-    scrollbar-width: none;
+  .mobile-dock-current::-webkit-scrollbar {
+    display: none;
   }
-  .mobile-dock-panel .tool-button {
-    flex: 1 0 40px;
-    min-height: 42px;
-  }
-  .mobile-dock-panel .tool-button:has(.tool-icon) {
-    font-size: 0;
-  }
-  .mobile-dock-panel .tool-button .tool-icon {
-    width: auto;
-    font-size: 21px;
-  }
-
-  /* Category pop-up with pointer */
   .mobile-category-menu {
-    left: 0;
+    position: absolute;
     bottom: calc(100% + 10px);
+    left: 0;
+    display: flex;
+    flex-direction: column;
     gap: 0;
     width: min(210px, calc(100vw - 16px));
+    max-height: 0;
+    padding: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition:
+      max-height 0.22s ease,
+      opacity 0.18s ease,
+      transform 0.22s ease,
+      padding 0.22s ease;
     background: var(--panel);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
   }
   .mobile-dock.menu-open .mobile-category-menu {
+    max-height: 300px;
     padding: 6px;
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
   }
   .mobile-dock.menu-open::before {
     content: "";
     position: absolute;
-    left: 20px;
     bottom: calc(100% + 3px);
+    left: 20px;
     border: 8px solid transparent;
     border-bottom: 0;
     border-top-color: var(--panel);
   }
-  .mobile-category-option,
-  .mobile-category-option[aria-pressed="true"] {
+  .mobile-category-option {
     display: flex;
     align-items: center;
     gap: 12px;
     min-height: 42px;
     padding: 8px 10px;
+    border: 0;
+    border-radius: 10px;
+    outline: 0;
     background: transparent;
     color: #fff;
-    outline: 0;
-    font-weight: 700;
+    font:
+      700 13px "DM Sans",
+      sans-serif;
+    text-align: left;
+    cursor: pointer;
   }
   .mobile-category-option[aria-pressed="true"] {
     background: rgba(255, 255, 255, 0.1);
   }
   .mobile-category-option:focus-visible,
-  .mobile-category-trigger:focus-visible,
-  .view-actions .btn:focus-visible {
+  .mobile-category-trigger:focus-visible {
     outline: 2px solid #fff;
     outline-offset: -2px;
+  }
+
+  /* Icons */
+  .mobile-category-trigger::before,
+  .mobile-category-option::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    background: currentColor;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
   }
   .mobile-category-option::before {
     width: 20px;
@@ -625,33 +512,11 @@
     --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black'%3E%3Ccircle cx='12' cy='12' r='5.5' stroke-width='5'/%3E%3Cpath stroke-width='4' d='M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M20 4l-3 3M7 17l-3 3'/%3E%3C/svg%3E");
   }
 
-  /* Small Undo / Redo / Reset buttons, top left under the logo */
-  .workspace-toolbar {
-    justify-content: flex-start;
-    padding: 0 4px;
-  }
-  .view-actions {
-    justify-content: flex-start;
-    gap: 6px;
-  }
-  .view-actions #undoBtn,
-  .view-actions #redoBtn,
-  .view-actions #resetFieldBtn {
-    flex: 0 0 auto;
-    min-height: 30px;
-    padding: 5px 10px;
-  }
-
-  /* All four bars share one size and position, and scroll sideways */
-  .mobile-dock-current {
-    height: var(--mobile-bar-height);
-    min-height: var(--mobile-bar-height);
-    max-height: var(--mobile-bar-height);
-    align-items: center;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior: contain;
-    touch-action: pan-x;
+  /* ---------- 6. Dock panels: shared, team, settings ---------- */
+  .mobile-dock-panel {
+    display: none;
+    width: 100%;
+    min-width: 0;
   }
   .mobile-dock-panel.active {
     display: flex;
@@ -666,8 +531,8 @@
     .sidebar-section
     > div:not([hidden]):not(.hidden):not(.tool-grid):not(.team-switch) {
     display: flex;
-    flex-direction: row;
     flex: 0 0 auto;
+    flex-direction: row;
     align-items: center;
     gap: 10px;
     width: auto;
@@ -680,18 +545,23 @@
     margin-top: 0;
     margin-bottom: 0;
   }
-  .mobile-dock-panel .tool-grid {
-    min-width: calc(100vw - 92px);
+  .mobile-dock-panel .section-label,
+  .mobile-dock-panel .site-footer {
+    display: none;
   }
   .mobile-dock-panel .team-switch {
     width: 130px;
     margin: 0;
+  }
+  .mobile-dock-panel .team-color-row {
+    gap: 7px;
   }
   .mobile-dock-panel .team-color-field {
     min-width: 80px;
   }
   .mobile-dock-panel .field-label {
     margin: 0;
+    font-size: 10px;
     white-space: nowrap;
   }
   .mobile-dock-panel .color-control {
@@ -702,38 +572,286 @@
     width: 130px;
     min-height: 32px;
     padding: 5px;
+    font-size: 12px;
   }
   .mobile-dock-panel .switch-row {
     gap: 8px;
+    padding: 6px 0;
+    font-size: 11px;
     white-space: nowrap;
   }
-
-  /* Keep the Flip button clear of the scrolling settings */
-  .mobile-dock-panel.active:has(.field-size-select) {
-    padding-right: 0;
+  .mobile-dock-panel .switch {
+    flex: 0 0 auto;
   }
-  .mobile-dock-current:has(.mobile-dock-panel.active .field-size-select) {
-    border-right: 102px solid var(--panel);
+  .mobile-dock-panel .group-panel {
+    max-height: 22dvh;
+    margin-top: 7px;
+    padding: 9px;
+    overflow: auto;
+  }
+  #mobileSettingsPanel :is(label, .field-label, .switch-row) {
+    color: #fff;
+  }
+  /* Upright pitch is automatic on phones */
+  #mobileSettingsPanel .switch-row:has(#fieldOrientationToggle) {
+    display: none !important;
   }
 
-  /* Floating custom dropdowns — vertical mobile only */
+  /* ---------- 7. Board tools ---------- */
+  #mobileToolsPanel:not(.active) {
+    display: none;
+  }
+  #mobileToolsPanel.active {
+    display: block;
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  #mobileToolsPanel .sidebar-section {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+  }
+  #mobileToolsPanel .tool-grid {
+    display: grid !important;
+    flex: 0 1 auto;
+    grid-template-rows: 100%;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 3px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  #mobileToolsPanel .tool-button {
+    display: flex;
+    flex: initial;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    padding: 2px 1px;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
+  #mobileToolsPanel .tool-button:has(.tool-icon) {
+    font-size: 0;
+  }
+  #mobileToolsPanel .tool-button .tool-icon {
+    flex: 0 0 auto;
+    width: auto;
+    font-size: 18px;
+  }
+  #mobileToolsPanel .tool-button .shortcut-hint {
+    display: none;
+  }
+
+  /* ---------- 8. Animation bar ---------- */
+  .mobile-animation-hint {
+    margin: 0;
+    color: #fff;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  #mobileAnimationPanel:has(.animation-toolbar:not([hidden]))
+    .mobile-animation-hint {
+    display: none;
+  }
+  #mobileAnimationPanel.active,
+  #mobileAnimationPanel .sidebar-section {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+  }
+  /* Frames take the free space, then one 28px column per button */
+  #mobileAnimationPanel .animation-toolbar:not([hidden]) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 44px;
+    grid-auto-flow: column;
+    grid-auto-columns: 28px;
+    align-items: center;
+    gap: 4px;
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+  #mobileAnimationPanel .animation-toolbar > * {
+    grid-row: 1;
+  }
+  /* Remove the wrappers so each button gets its own column */
+  #mobileAnimationPanel
+    .animation-toolbar.animation-toolbar
+    div:has(button):not(.frame-list, .frame-list *, [hidden]) {
+    display: contents !important;
+  }
+
+  /* Frames, with a slider only when they overflow */
+  #mobileAnimationPanel .animation-toolbar .frame-list {
+    display: flex !important;
+    grid-column: 1;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 42px;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x;
+    scrollbar-width: thin;
+    scrollbar-color: #fff transparent;
+  }
+  #mobileAnimationPanel .frame-card {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 54px;
+    height: 28px;
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  #mobileAnimationPanel .frame-meta {
+    min-width: 0;
+    padding: 0;
+  }
+  #mobileAnimationPanel .frame-name {
+    display: block;
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+  }
+  #mobileAnimationPanel :is(.frame-thumb, .frame-index, .frame-add-card) {
+    display: none !important;
+  }
+
+  /* Buttons: play, play all, add, duplicate, delete */
+  #mobileAnimationPanel .animation-actions .btn {
+    display: inline-flex;
+    flex: 0 0 28px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 4px;
+    font-size: 0;
+  }
+  #mobileAnimationPanel .animation-actions .btn svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
+  #mobileAnimationPanel
+    .animation-toolbar.animation-toolbar
+    button:not(.frame-list *) {
+    position: static !important;
+    grid-row: 1 !important;
+    grid-column: auto !important;
+    order: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* No button labels or speed control on phones */
+  #mobileAnimationPanel .animation-actions .btn-label {
+    display: none !important;
+  }
+  #mobileAnimationPanel
+    .animation-toolbar.animation-toolbar
+    :is(
+      .timeline-speed,
+      .animation-speed-label,
+      #animationSpeed,
+      div:has(> #animationSpeed),
+      .tactcl-dropdown
+    ) {
+    display: none !important;
+  }
+
+  /* ---------- 9. Pop-ups and overlays ---------- */
+  .tool-options-panel {
+    position: fixed;
+    z-index: 1150;
+    right: 8px;
+    bottom: calc(var(--mobile-dock-height) + env(safe-area-inset-bottom) + 5px);
+    left: 8px;
+    width: auto;
+    max-height: 0;
+    padding: 0 12px;
+    overflow: auto;
+    border: 0;
+    border-radius: 12px;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition:
+      max-height 0.2s ease,
+      opacity 0.18s ease,
+      transform 0.2s ease;
+  }
+  .tool-options-panel.is-open {
+    width: auto;
+    max-height: 42dvh;
+    padding: 12px;
+    border: 1px solid var(--line);
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  #closeToolOptions {
+    font-size: 0;
+  }
+  #closeToolOptions::before {
+    content: "← Back";
+    font-size: 12px;
+  }
   .tactcl-dropdown-menu.is-floating-open {
     position: fixed !important;
+    z-index: 20000 !important;
     box-sizing: border-box;
     min-width: 0 !important;
-
-    opacity: 1 !important;
-    visibility: visible !important;
-    pointer-events: auto !important;
-
-    transform: none !important;
-    transform-origin: bottom center;
-
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-
-    z-index: 20000 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: none !important;
+    transform-origin: bottom center;
+  }
+  .toast {
+    bottom: calc(
+      var(--mobile-dock-height) + 12px + env(safe-area-inset-bottom)
+    );
   }
 }
 

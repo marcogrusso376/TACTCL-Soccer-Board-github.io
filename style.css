@@ -125,6 +125,11 @@ button {
   text-decoration-style: dotted;
 }
 
+.board-file-menu-toggle,
+.board-file-menu {
+  display: none;
+}
+
 .board-title {
   display: flex;
   align-items: center;
@@ -2276,9 +2281,10 @@ button {
 
 /* Space out the saved tactics */
 #myTacticsList {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
 }
 
 /* MODAL HEADING */
@@ -2581,21 +2587,28 @@ button {
   background: #e9bcbc;
 }
 
-/* My Tactics card layout */
+/* My Tactics: three saved tactics per row */
 .saved-tactic-item {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  cursor: pointer;
 }
 
 /* Saved tactic screenshot thumbnail */
 .saved-tactic-preview {
-  width: 180px;
-  height: 115px;
+  display: block;
+  width: 100%;
+  height: 112px;
   object-fit: contain;
   border-radius: 6px;
-  flex-shrink: 0;
+  background: rgba(0, 0, 0, 0.16);
 }
 
 .saved-tactic-info {
@@ -2603,6 +2616,7 @@ button {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .saved-tactic-info p {
@@ -2612,10 +2626,17 @@ button {
 }
 
 .saved-tactic-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  gap: 5px;
+  width: 100%;
+}
+
+.saved-tactic-actions button {
+  min-width: 0;
+  padding: 7px 4px;
+  font-size: 11px;
 }
 
 .saved-tactic-item:hover {
@@ -5418,4 +5439,12 @@ html.view-switching *::after {
   transform: translateY(-50%);
   padding-top: 10px;
   z-index: 2;
+}
+
+/* My Tactics responsive card grid */
+@media (max-width: 760px) {
+  #myTacticsList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  #myTacticsList { grid-template-columns: minmax(0, 1fr); }
 }
