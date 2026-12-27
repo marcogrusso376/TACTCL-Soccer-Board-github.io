@@ -310,6 +310,22 @@ function applyFieldSize() {
 
 }
 
+function applyPlayerSize() {
+  const scales = { small: 0.75, medium: 1, large: 1.25 };
+  const size = ['small', 'medium', 'large'].includes(state.playerSize)
+    ? state.playerSize
+    : 'medium';
+
+  state.playerSize = size;
+  pitchStage.style.setProperty('--player-size-scale', String(scales[size]));
+
+  document.querySelectorAll('[data-player-size]').forEach(button => {
+    const active = button.dataset.playerSize === size;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
 function applyPitchView() {
 
   pitchStage.classList.remove(
@@ -634,6 +650,8 @@ let state = {
 
   fieldOrientation: 'horizontal',
 
+  playerSize: 'medium',
+
   fieldSize: '11v11',
 
   fieldView: 'full',
@@ -926,6 +944,22 @@ fieldOrientationToggle.addEventListener('change', event => {
 });
 
 
+
+document.querySelectorAll('[data-player-size]').forEach(button => {
+  button.addEventListener('click', () => {
+    if (isAnimating) {
+      showToast('Wait for the animation to finish');
+      return;
+    }
+
+    const newSize = button.dataset.playerSize;
+    if (newSize === state.playerSize) return;
+
+    snapshot();
+    state.playerSize = newSize;
+    applyPlayerSize();
+  });
+});
 
 document.getElementById('fieldSizeSelect').addEventListener('change', event => {
 
@@ -2934,6 +2968,8 @@ function captureBoardState() {
     goalkeeperColors: deepCopy(state.goalkeeperColors),
 
     fieldOrientation: state.fieldOrientation,
+
+    playerSize: state.playerSize,
 
     fieldSize: state.fieldSize,
 
@@ -8942,12 +8978,17 @@ function restoreBoardState(savedState) {
 
   state.fieldOrientation = previous.fieldOrientation || 'horizontal';
 
+  state.playerSize = ['small', 'medium', 'large'].includes(previous.playerSize)
+    ? previous.playerSize
+    : 'medium';
+
   state.fieldSize = ['11v11', '9v9', '7v7'].includes(previous.fieldSize)
     ? previous.fieldSize
     : '11v11';
 
   applyFieldOrientation();
   applyFieldSize();
+  applyPlayerSize();
 
   state.groupSelection = [];
 
@@ -9158,6 +9199,7 @@ function buildSavePayload() {
     teamColors: state.teamColors,
     goalkeeperColors: state.goalkeeperColors,
     fieldOrientation: state.fieldOrientation,
+    playerSize: state.playerSize,
     fieldSize: state.fieldSize,
     balls: state.balls,
     cones: state.cones,
@@ -9747,8 +9789,13 @@ function applySavedData(saved) {
     ? saved.fieldSize
     : '11v11';
 
+  state.playerSize = ['small', 'medium', 'large'].includes(saved.playerSize)
+    ? saved.playerSize
+    : 'medium';
+
   applyFieldOrientation();
   applyFieldSize();
+  applyPlayerSize();
 
   state.balls = normalizeBalls(saved);
 
@@ -10353,6 +10400,7 @@ applyFieldSize();
 applyPitchView();
 
 loadSaved();
+applyPlayerSize();
 
 // Apply the correct visibility settings on startup.
 updateFormationVisibility();
@@ -11656,7 +11704,8 @@ confirmDeleteAccountBtn.addEventListener('click', async () => {
   const sidebar = document.querySelector('.sidebar');
   const teamSection = sidebar?.querySelector('.sidebar-section:first-child');
   const toolsSection = sidebar?.querySelector('.sidebar-section:nth-child(2)');
-  if (!app || !sidebar || !teamSection || !toolsSection) return;
+  const additionalToolsSection = document.getElementById('additionalToolsSection');
+  if (!app || !sidebar || !teamSection || !toolsSection || !additionalToolsSection) return;
 
   const dock = document.createElement('nav');
   dock.className = 'mobile-dock';
@@ -11665,10 +11714,10 @@ confirmDeleteAccountBtn.addEventListener('click', async () => {
   dock.innerHTML = `
     <button class="mobile-category-trigger" type="button" aria-label="Open control categories" aria-expanded="false">☷</button>
     <div class="mobile-category-menu" aria-label="Control categories">
-      <button class="mobile-category-option" type="button" data-category="team" aria-pressed="false">Team Options</button>
-      <button class="mobile-category-option" type="button" data-category="animation" aria-pressed="false">Animation Options</button>
+      <button class="mobile-category-option" type="button" data-category="team" aria-pressed="false">Team Tools</button>
+      <button class="mobile-category-option" type="button" data-category="animation" aria-pressed="false">Animation Tools</button>
       <button class="mobile-category-option" type="button" data-category="tools" aria-pressed="false">Board Tools</button>
-      <button class="mobile-category-option" type="button" data-category="settings" aria-pressed="false">Additional Settings</button>
+      <button class="mobile-category-option" type="button" data-category="settings" aria-pressed="false">Additional Tools</button>
     </div>
     <div class="mobile-dock-current">
       <section class="mobile-dock-panel" id="mobileTeamPanel"></section>
@@ -11698,6 +11747,8 @@ confirmDeleteAccountBtn.addEventListener('click', async () => {
   const moveControlsIntoDock = () => {
     move(teamSection, panels.team);
     move(toolsSection.querySelector('.tool-grid'), panels.tools);
+    move(additionalToolsSection.querySelector('.section-label'), panels.settings);
+    move(document.getElementById('playerSizeSwitch')?.closest('.field-size-control'), panels.settings);
     // Group, zone, standards, and overlay toggles are already owned by
     // #toolOptionsContent; leave them there for the existing tool panel.
     move(document.getElementById('animationToolbar'), panels.animation);

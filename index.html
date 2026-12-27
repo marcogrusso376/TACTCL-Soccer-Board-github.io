@@ -128,7 +128,7 @@
       <!-- TEAM SELECTION AND FORMATIONS -->
       <section class="sidebar-section">
 
-        <h2 class="section-label">TEAMS & FORMATIONS</h2>
+        <h2 class="section-label">TEAM TOOLS</h2>
 
 
         <!-- Choose which team receives new players -->
@@ -321,45 +321,6 @@
 
         </div>
 
-
-        <!-- FIELD ORIENTATION TOGGLE -->
-        <label class="switch-row" for="fieldOrientationToggle">
-          <span id="fieldOrientationLabel">Horizontal field</span>
-          <span class="switch">
-            <input type="checkbox" id="fieldOrientationToggle">
-            <span class="switch-slider"></span>
-          </span>
-        </label>
-
-        <!-- DIAGRAM STANDARDS TOGGLE -->
-        <label class="switch-row" for="standardsToggle">
-          <span>Automate all player arrows</span>
-          <span class="switch">
-            <input type="checkbox" id="standardsToggle">
-            <span class="switch-slider"></span>
-          </span>
-        </label>
-
-        <!-- SHOW ALL PLAYER NAMES TOGGLE -->
-        <label class="switch-row" for="showAllPlayerNamesToggle">
-          <span>Show all player names</span>
-          <span class="switch">
-            <input type="checkbox" id="showAllPlayerNamesToggle">
-            <span class="switch-slider"></span>
-          </span>
-        </label>
-
-        <footer class="site-footer">
-          <span class="site-footer-copyright">
-            © 2026 TACTCL Soccer Technology
-          </span>
-
-          <div class="site-footer-links">
-            <a href="terms.html">Terms of Service</a>
-            <a href="privacy.html">Privacy Policy</a>
-          </div>
-        </footer>
-
         <!-- ARROW TYPES (shown only when the toggle is on) -->
         <div class="group-panel" id="standardsPanel" hidden>
 
@@ -529,6 +490,59 @@
         </label>
 
       </section>
+
+      <!-- ADDITIONAL TOOLS -->
+      <section class="sidebar-section additional-tools-section" id="additionalToolsSection">
+        <h2 class="section-label">ADDITIONAL TOOLS</h2>
+
+        <div class="field-size-control">
+          <label class="field-label">Player size</label>
+          <div class="field-size-switch" id="playerSizeSwitch" role="group" aria-label="Player size">
+            <button type="button" class="field-size-tab" data-player-size="small">Small</button>
+            <button type="button" class="field-size-tab active" data-player-size="medium">Medium</button>
+            <button type="button" class="field-size-tab" data-player-size="large">Large</button>
+          </div>
+        </div>
+
+        <!-- FIELD ORIENTATION TOGGLE -->
+        <label class="switch-row" for="fieldOrientationToggle">
+          <span id="fieldOrientationLabel">Horizontal field</span>
+          <span class="switch">
+            <input type="checkbox" id="fieldOrientationToggle">
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+
+        <!-- DIAGRAM STANDARDS TOGGLE -->
+        <label class="switch-row" for="standardsToggle">
+          <span>Automate all player arrows</span>
+          <span class="switch">
+            <input type="checkbox" id="standardsToggle">
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+
+        <!-- SHOW ALL PLAYER NAMES TOGGLE -->
+        <label class="switch-row" for="showAllPlayerNamesToggle">
+          <span>Show all player names</span>
+          <span class="switch">
+            <input type="checkbox" id="showAllPlayerNamesToggle">
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+
+      </section>
+
+      <footer class="site-footer">
+        <span class="site-footer-copyright">
+          © 2026 TACTCL Soccer Technology
+        </span>
+
+        <div class="site-footer-links">
+          <a href="terms.html">Terms of Service</a>
+          <a href="privacy.html">Privacy Policy</a>
+        </div>
+      </footer>
 
     </aside>
 

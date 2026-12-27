@@ -864,3 +864,27 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Additional Tools player-size selector inside the portrait mobile settings dock. */
+@media screen and (max-width: 620px) and (orientation: portrait) {
+  #mobileSettingsPanel > .section-label {
+    display: none;
+  }
+  #mobileSettingsPanel > .field-size-control {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: auto minmax(0, 170px);
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    min-width: 0;
+  }
+  #mobileSettingsPanel > .field-size-control .field-label {
+    margin: 0;
+    white-space: nowrap;
+  }
+  #mobileSettingsPanel > .field-size-control .field-size-switch {
+    width: 170px;
+  }
+}
