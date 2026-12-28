@@ -11692,6 +11692,110 @@ confirmDeleteAccountBtn.addEventListener('click', async () => {
   }
 });
 
+/* =========================================================
+   COLLAPSIBLE SIDEBAR SECTIONS
+   ========================================================= */
+
+document.querySelectorAll('.sidebar > .sidebar-section').forEach(section => {
+
+  const heading = section.querySelector(':scope > .section-label');
+  if (!heading) return;
+
+  // Wrap all section content below its heading.
+  const content = document.createElement('div');
+  content.className = 'sidebar-section-content';
+
+  while (heading.nextSibling) {
+    content.appendChild(heading.nextSibling);
+  }
+
+  section.appendChild(content);
+
+  // Add the dropdown arrow.
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'sidebar-section-toggle';
+  toggle.textContent = '⌄';
+  toggle.setAttribute('aria-label', `Expand ${heading.textContent.trim()}`);
+  toggle.setAttribute('aria-expanded', 'false');
+  heading.appendChild(toggle);
+
+  // All three tool sections start closed at the same height.
+  section.classList.add('is-collapsed');
+  section.style.height = '48px';
+  content.style.maxHeight = '0px';
+  content.style.opacity = '0';
+  content.style.overflow = 'hidden';
+
+  // Runs once the parent finishes opening, so later content changes can resize it.
+  const finishExpand = event => {
+    if (event.target !== section || event.propertyName !== 'height') return;
+    section.style.height = 'auto';
+    section.removeEventListener('transitionend', finishExpand);
+  };
+
+  toggle.addEventListener('click', () => {
+    const wasCollapsed = section.classList.contains('is-collapsed');
+    const currentHeight = section.getBoundingClientRect().height;
+
+    // Cancel a pending open, in case the arrow is clicked again mid-animation.
+    section.removeEventListener('transitionend', finishExpand);
+
+    // Start the parent from its current rendered height so its own
+    // height transition runs in sync with the content transition.
+    section.style.height = `${currentHeight}px`;
+    section.classList.toggle('is-collapsed', !wasCollapsed);
+
+    const sectionName = heading.textContent.replace(/[⌄⌃]/g, '').trim();
+    toggle.textContent = wasCollapsed ? '⌃' : '⌄';
+    toggle.setAttribute('aria-expanded', String(wasCollapsed));
+    toggle.setAttribute(
+      'aria-label',
+      `${wasCollapsed ? 'Collapse' : 'Expand'} ${sectionName}`
+    );
+
+    if (wasCollapsed) {
+      const startContentHeight = content.getBoundingClientRect().height;
+
+      // Lay out the fully open state for a moment, with animation off,
+      // and measure the final heights.
+      section.style.transition = 'none';
+      content.style.transition = 'none';
+      section.style.height = 'auto';
+      content.style.maxHeight = 'none';
+      const targetHeight = section.getBoundingClientRect().height;
+      const contentHeight = content.getBoundingClientRect().height;
+
+      // Go back to the starting heights before the browser paints.
+      section.style.height = `${currentHeight}px`;
+      content.style.maxHeight = `${startContentHeight}px`;
+      section.offsetHeight; // apply the starting values
+      section.style.transition = '';
+      content.style.transition = '';
+
+      section.addEventListener('transitionend', finishExpand);
+      section.style.height = `${targetHeight}px`;
+      content.style.maxHeight = `${contentHeight}px`;
+      content.style.opacity = '1';
+      content.style.transform = 'translateY(0)';
+
+    } else {
+      // Collapse parent and content at the same speed. This prevents
+      // Team Tools from snapping shut while the other sections slide.
+      const contentHeight = content.scrollHeight;
+      content.style.maxHeight = `${contentHeight}px`;
+      content.style.opacity = '1';
+      content.style.transform = 'translateY(0)';
+
+      requestAnimationFrame(() => {
+        section.style.height = '48px';
+        content.style.maxHeight = '0px';
+        content.style.opacity = '0';
+        content.style.transform = 'translateY(-5px)';
+      });
+    }
+  });
+});
 
 /* =========================================================
    MOBILE CATEGORY DOCK — REUSES EXISTING CONTROL ELEMENTS

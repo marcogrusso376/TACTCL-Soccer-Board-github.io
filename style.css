@@ -5527,9 +5527,9 @@ html.view-switching *::after {
 
 .additional-tools-section .field-size-control {
   display: grid;
-  grid-template-columns: minmax(72px, auto) minmax(0, 1fr);
+  grid-template-columns: minmax(64px, auto) minmax(0, 1fr);
   align-items: center;
-  column-gap: 8px;
+  column-gap: 5px;
   margin: 0 0 7px;
 }
 
@@ -5561,7 +5561,7 @@ html.view-switching *::after {
 }
 
 .additional-tools-section .field-size-tab {
-  padding: 7px 2px;
+  padding: 7px 4px;
   font-size: 10px;
 }
 
@@ -5666,4 +5666,220 @@ html.view-switching *::after {
 .sidebar > #additionalToolsSection {
   flex-shrink: 0;
   margin-top: 4px !important;
+}
+
+#additionalToolsSection .switch-row {
+  color: #ffffff;
+}
+
+/* =========================================================
+   COLLAPSIBLE SIDEBAR SECTION HEADERS
+   ========================================================= */
+
+.sidebar > .sidebar-section > .section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  cursor: pointer;
+}
+
+.sidebar-section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 5px;
+  transition: background-color 0.16s ease, transform 0.2s ease;
+}
+
+.sidebar-section-toggle:hover {
+  background: rgba(160, 146, 240, 0.15);
+}
+
+.sidebar-section-content {
+  width: 100%;
+  min-width: 0;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-6px);
+
+  transition:
+    max-height 0.32s ease,
+    opacity 0.22s ease,
+    transform 0.32s ease;
+}
+
+/* Keep the mobile category dock behavior */
+@media (max-width: 620px) {
+  .sidebar-section.is-collapsed .sidebar-section-content {
+    display: contents;
+  }
+}
+
+/* Keep the existing mobile category dock behavior. */
+@media (max-width: 620px) {
+  .sidebar-section.is-collapsed .sidebar-section-content {
+    display: contents;
+  }
+}
+/* =========================================================
+   COLLAPSED SIDEBAR SECTION SPACING
+   ========================================================= */
+
+.sidebar {
+  gap: 0 !important;
+}
+
+/* All three collapsed headings use the same row height */
+.sidebar > .sidebar-section.is-collapsed {
+  box-sizing: border-box;
+  flex: 0 0 auto !important;
+  height: 48px;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-bottom: 1px solid var(--line);
+  border-top: 0;
+}
+
+/* Keep the original single divider above Additional Tools */
+.sidebar > .sidebar-section.is-collapsed:has(+ #additionalToolsSection) {
+  padding-bottom: 0 !important;
+  border-bottom: 0 !important;
+}
+
+.sidebar > #additionalToolsSection.is-collapsed {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: 1px solid var(--line) !important;
+  border-bottom: 0 !important;
+}
+
+/* Center each heading and align all three arrows */
+.sidebar > .sidebar-section.is-collapsed > .section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  height: 47px;
+  margin: 0;
+  padding: 0;
+  line-height: normal;
+}
+
+.sidebar > .sidebar-section.is-collapsed .sidebar-section-toggle {
+  position: static;
+  flex: 0 0 24px;
+  height: 24px;
+  margin-left: auto;
+  transform: none;
+}
+
+/* =========================================================
+   SHARED TOOL SECTION STYLE + SLIDE ANIMATION
+   Team Tools, Board Tools and Additional Tools use the same
+   header, collapsed height, spacing and animation behavior.
+   ========================================================= */
+
+.sidebar > .sidebar-section {
+  box-sizing: border-box;
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  overflow: hidden;
+  transition: height 0.35s ease;
+}
+
+.sidebar-section-content {
+  display: block !important;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(-5px);
+  transition:
+    max-height 0.35s ease,
+    opacity 0.25s ease,
+    transform 0.35s ease;
+}
+
+/* Identical closed row for all three sections. */
+.sidebar > .sidebar-section.is-collapsed {
+  box-sizing: border-box;
+  flex: 0 0 auto !important;
+  height: 48px;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-bottom: 1px solid var(--line);
+  border-top: 0;
+}
+
+/* Keep Board Tools' collapsed row the same size despite its
+   older full-height layout rule. */
+.sidebar > .sidebar-section:has(+ #additionalToolsSection).is-collapsed {
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom: 0 !important;
+}
+
+.sidebar > #additionalToolsSection.is-collapsed {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: 1px solid var(--line) !important;
+  border-bottom: 0 !important;
+}
+
+.sidebar > .sidebar-section.is-collapsed > .section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  height: 47px;
+  margin: 0;
+  padding: 0;
+  line-height: normal;
+}
+
+.sidebar > .sidebar-section.is-collapsed .sidebar-section-toggle {
+  position: static;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  transform: none;
+}
+
+/* Open sections share the same divider and heading spacing. */
+.sidebar > .sidebar-section:not(.is-collapsed) > .section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.sidebar > .sidebar-section:not(:has(+ #additionalToolsSection)) {
+  padding-bottom: 14px;
+}
+
+.sidebar > .sidebar-section:has(+ #additionalToolsSection) {
+  padding-bottom: 14px !important;
+}
+
+.sidebar > #additionalToolsSection {
+  margin-top: 0 !important;
+  padding-top: 12px;
 }
