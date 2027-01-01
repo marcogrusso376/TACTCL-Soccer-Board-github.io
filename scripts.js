@@ -680,7 +680,9 @@ function updatePitchCursor() {
 
   if (['add', 'player', 'ball', 'cone'].includes(state.tool)) {
     cursorImage = 'add.svg';
-  } else if (['arrow', 'draw'].includes(state.tool)) {
+  } else if (state.tool === 'arrow') {
+  cursorImage = 'draw.svg';
+  } else if (state.tool === 'draw') {
     cursorImage = 'draw.svg';
   } else if (state.tool === 'text') {
     cursorImage = 'text.svg';
@@ -692,7 +694,7 @@ function updatePitchCursor() {
     cursorImage = 'zones.svg';
   }
 
-  toolCursorIndicator.src = `images/${cursorImage}`;
+  toolCursorIndicator.src = `images/tool_icons/${cursorImage}`;
 }
 // Create the floating tool symbol.
 const toolCursorIndicator = document.createElement('img');
@@ -7440,25 +7442,7 @@ document.querySelectorAll('.add-option-button').forEach(button => {
     // Update the selected team and its settings.
     render();
 
-    // Keep the Add button highlighted.
-    document.querySelectorAll('.tool-button').forEach(toolButton => {
-      toolButton.classList.toggle(
-        'active',
-        (
-          toolButton.dataset.tool === 'add' &&
-          ['add', 'player', 'ball', 'cone'].includes(state.tool)
-        ) ||
-        (
-          toolButton.id === 'lineArrowToolButton' &&
-          (state.tool === 'arrow' || state.tool === 'draw')
-        ) ||
-        (
-          toolButton.dataset.tool === state.tool &&
-          state.tool !== 'player' &&
-          state.tool !== 'ball'
-        )
-      );
-    });
+    syncToolButtonHighlights();
 
     const hints = {
       player: 'Click anywhere on the pitch to add a player.',
@@ -8346,6 +8330,24 @@ function initTextPanel() {
 
 initTextPanel();
 
+function syncToolButtonHighlights() {
+  document.querySelectorAll('.tool-button').forEach(button => {
+    const tool = button.dataset.tool;
+
+    const active =
+      (
+        tool === 'add' &&
+        ['add', 'player', 'ball', 'cone'].includes(state.tool)
+      ) ||
+      (
+        tool === 'draw' &&
+        ['arrow', 'draw'].includes(state.tool)
+      ) ||
+      tool === state.tool;
+
+    button.classList.toggle('active', active);
+  });
+}
 
 /* =========================================================
    21. TOOL BUTTONS
@@ -8362,21 +8364,6 @@ document.querySelectorAll('.tool-button').forEach(button => {
     state.tool = button.dataset.tool;
 
     updatePitchCursor();
-
-    // Update the combined Arrow / Draw button.
-    const lineArrowToolButton = document.getElementById('lineArrowToolButton');
-
-    if (lineArrowToolButton && (state.tool === 'arrow' || state.tool === 'draw')) {
-
-      lineArrowToolButton.dataset.tool = state.tool;
-
-      lineArrowToolButton.querySelector('.tool-icon').textContent =
-        state.tool === 'draw' ? '✎' : '↗';
-
-      lineArrowToolButton.querySelector('.tool-label').textContent =
-        state.tool === 'draw' ? 'Draw' : 'Arrow';
-
-    }
 
     // Open the panel when changing tools.
     // Clicking the same tool again toggles the panel.
@@ -8431,23 +8418,8 @@ document.querySelectorAll('.tool-button').forEach(button => {
 
     }
 
-    // Highlight the active tool.
-    document.querySelectorAll('.tool-button').forEach(toolButton => {
-
-      toolButton.classList.toggle(
-        'active',
-        (
-          toolButton.dataset.tool === 'add' &&
-            ['add', 'player', 'ball', 'cone'].includes(state.tool)
-        ) ||
-        (
-          toolButton.dataset.tool === state.tool &&
-          state.tool !== 'player' &&
-          state.tool !== 'ball'
-        )
-      );
-
-    });
+    // Synchronize all matching tool buttons.
+    syncToolButtonHighlights();
 
   });
 
@@ -8923,7 +8895,7 @@ document.addEventListener('keydown', (event) => {
   const toolShortcuts = {
     s: document.querySelector('.tool-button[data-tool="select"]'),
     a: document.querySelector('.tool-button[data-tool="add"]'),
-    d: document.getElementById('lineArrowToolButton'),
+    d: document.querySelector('.tool-button[data-tool="draw"]'),
     t: document.querySelector('.tool-button[data-tool="text"]'),
     e: document.querySelector('.tool-button[data-tool="eraser"]'),
     g: document.querySelector('.tool-button[data-tool="group"]'),
