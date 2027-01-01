@@ -4087,17 +4087,17 @@ button {
 }
 
 /* Dropdown arrow */
-.tactcl-dropdown-arrow {
-  font-size: 17px;
-  line-height: 1;
-  color: var(--navy);
-
-  transition: transform 0.18s ease;
-}
-
-.tactcl-dropdown.is-open .tactcl-dropdown-arrow {
-  transform: rotate(180deg);
-  color: #000000;
+.tactcl-dropdown-arrow,
+.section-arrow {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Dropdown options panel */
@@ -5858,3 +5858,138 @@ html.view-switching *::after {
   min-height: 48px !important;
   padding-bottom: 0 !important;
 }
+
+
+/* =========================================================
+   FIX: TEAM FORMATION DROPDOWNS BEING CLIPPED
+   ========================================================= */
+
+/* Allow formation menus to extend outside Team Tools
+   after the sidebar section has finished opening. */
+.sidebar > .sidebar-section:first-child:not(.is-collapsed) {
+  position: relative;
+  z-index: 1002;
+  overflow: visible !important;
+}
+
+/* Allow custom formation dropdown menus to extend
+   beyond the animated content wrapper. */
+.sidebar > .sidebar-section:first-child:not(.is-collapsed)
+.sidebar-section-content {
+  overflow: visible !important;
+}
+
+/* Keep the dropdown menu above the other sidebar controls. */
+.sidebar > .sidebar-section:first-child
+.tactcl-dropdown.is-open {
+  z-index: 1005;
+}
+
+/* ==================== CLICK ANIMATIONS ==================== */
+.anim-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  vertical-align: -4px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 26;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.anim-icon-flip { width: 26px; height: 16px; vertical-align: -3px; }
+.anim-icon.is-playing .anim-spin { animation: tactclSpin 0.36s linear; }
+.anim-icon.is-playing .anim-half { animation: tactclHalf 0.36s linear; }
+.tactcl-dropdown.is-open .anim-chevron,
+.sidebar-section-toggle[aria-expanded="true"] .anim-chevron {
+  transform: scaleY(-1);
+  animation: tactclChevronOpen 0.24s linear;
+}
+.tactcl-dropdown.has-toggled:not(.is-open) .anim-chevron,
+.sidebar-section-toggle.has-toggled[aria-expanded="false"] .anim-chevron {
+  animation: tactclChevronClose 0.24s linear;
+}
+@keyframes tactclSpin {
+  0.0% { transform: rotate(0deg); }
+  5.6% { transform: rotate(-75deg); }
+  11.1% { transform: rotate(-150deg); }
+  16.7% { transform: rotate(-215deg); }
+  22.2% { transform: rotate(-270deg); }
+  27.8% { transform: rotate(-300deg); }
+  33.3% { transform: rotate(-330deg); }
+  38.9% { transform: rotate(-350deg); }
+  44.4% { transform: rotate(-365deg); }
+  50.0% { transform: rotate(-377deg); }
+  55.6% { transform: rotate(-385deg); }
+  61.1% { transform: rotate(-388deg); }
+  66.7% { transform: rotate(-388deg); }
+  72.2% { transform: rotate(-385deg); }
+  77.8% { transform: rotate(-380deg); }
+  83.3% { transform: rotate(-374deg); }
+  88.9% { transform: rotate(-368deg); }
+  94.4% { transform: rotate(-363deg); }
+  100.0% { transform: rotate(-360deg); }
+}
+@keyframes tactclHalf {
+  0.0% { transform: rotate(0deg); }
+  5.6% { transform: rotate(45deg); }
+  11.1% { transform: rotate(75deg); }
+  16.7% { transform: rotate(105deg); }
+  22.2% { transform: rotate(135deg); }
+  27.8% { transform: rotate(155deg); }
+  33.3% { transform: rotate(170deg); }
+  38.9% { transform: rotate(180deg); }
+  44.4% { transform: rotate(186deg); }
+  50.0% { transform: rotate(192deg); }
+  55.6% { transform: rotate(196deg); }
+  61.1% { transform: rotate(198deg); }
+  66.7% { transform: rotate(198deg); }
+  72.2% { transform: rotate(196deg); }
+  77.8% { transform: rotate(193deg); }
+  83.3% { transform: rotate(189deg); }
+  88.9% { transform: rotate(185deg); }
+  94.4% { transform: rotate(182deg); }
+  100.0% { transform: rotate(180deg); }
+}
+@keyframes tactclChevronOpen {
+  0.0% { transform: scaleY(1); }
+  9.1% { transform: scaleY(0.26); }
+  18.2% { transform: scaleY(-0.3); }
+  27.3% { transform: scaleY(-0.7); }
+  36.4% { transform: scaleY(-0.97); }
+  45.5% { transform: scaleY(-1.17); }
+  54.5% { transform: scaleY(-1.27); }
+  63.6% { transform: scaleY(-1.28); }
+  72.7% { transform: scaleY(-1.16); }
+  81.8% { transform: scaleY(-1.1); }
+  90.9% { transform: scaleY(-1.04); }
+  100.0% { transform: scaleY(-1); }
+}
+@keyframes tactclChevronClose {
+  0.0% { transform: scaleY(-1); }
+  9.1% { transform: scaleY(-0.26); }
+  18.2% { transform: scaleY(0.3); }
+  27.3% { transform: scaleY(0.7); }
+  36.4% { transform: scaleY(0.97); }
+  45.5% { transform: scaleY(1.17); }
+  54.5% { transform: scaleY(1.27); }
+  63.6% { transform: scaleY(1.28); }
+  72.7% { transform: scaleY(1.16); }
+  81.8% { transform: scaleY(1.1); }
+  90.9% { transform: scaleY(1.04); }
+  100.0% { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-spin, .anim-half, .anim-chevron { animation: none !important; }
+}
+
+.animation-actions .btn .play-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 26;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.animation-actions .btn.is-playing:disabled { opacity: 1; }

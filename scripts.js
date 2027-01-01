@@ -2883,12 +2883,14 @@ if (playNextFrameBtn) {
     }
 
     isAnimating = true;
+    setPlayIcon(playNextFrameBtn, true);
 
     updateAnimationControls();
 
     await animateToFrame(nextIndex);
 
     isAnimating = false;
+    setPlayIcon(playNextFrameBtn, false);
 
     render();
 
@@ -2918,6 +2920,7 @@ if (playFullAnimationBtn) {
     }
 
     isAnimating = true;
+    setPlayIcon(playFullAnimationBtn, true);
 
     updateAnimationControls();
 
@@ -2943,6 +2946,7 @@ if (playFullAnimationBtn) {
 
 
     isAnimating = false;
+    setPlayIcon(playFullAnimationBtn, false);
 
     render();
 
@@ -10672,7 +10676,7 @@ function initializeCustomDropdowns() {
 
     trigger.innerHTML = `
       <span class="tactcl-dropdown-label"></span>
-      <span class="tactcl-dropdown-arrow" aria-hidden="true">⌄</span>
+      <svg class="tactcl-dropdown-arrow" viewBox="0 0 384 384" aria-hidden="true"><g transform="translate(192 192)"><g class="anim-chevron"><path d="M-130 -65L0 65L130 -65" vector-effect="non-scaling-stroke"/></g></g></svg>
     `;
 
     const menu = document.createElement('div');
@@ -11687,7 +11691,7 @@ document.querySelectorAll('.sidebar > .sidebar-section').forEach(section => {
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'sidebar-section-toggle';
-  toggle.textContent = '⌄';
+  toggle.innerHTML = '<svg class="section-arrow" viewBox="0 0 384 384" aria-hidden="true"><g transform="translate(192 192)"><g class="anim-chevron"><path d="M-130 -65L0 65L130 -65" vector-effect="non-scaling-stroke"/></g></g></svg>';
   toggle.setAttribute('aria-label', `Expand ${heading.textContent.trim()}`);
   toggle.setAttribute('aria-expanded', 'false');
   heading.appendChild(toggle);
@@ -11719,7 +11723,6 @@ document.querySelectorAll('.sidebar > .sidebar-section').forEach(section => {
     section.classList.toggle('is-collapsed', !wasCollapsed);
 
     const sectionName = heading.textContent.replace(/[⌄⌃]/g, '').trim();
-    toggle.textContent = wasCollapsed ? '⌃' : '⌄';
     toggle.setAttribute('aria-expanded', String(wasCollapsed));
     toggle.setAttribute(
       'aria-label',
@@ -11963,3 +11966,107 @@ document.querySelectorAll('.sidebar > .sidebar-section').forEach(section => {
 
   window.addEventListener('resize', closeMenu);
 })();
+
+/* Click-triggered icon animations. Capture phase, so it runs before other handlers. */
+document.addEventListener('click', event => {
+  event.target.closest('.tactcl-dropdown-trigger')
+    ?.closest('.tactcl-dropdown')?.classList.add('has-toggled');
+  event.target.closest('.sidebar-section-toggle')?.classList.add('has-toggled');
+
+  const button = event.target.closest('#undoBtn, #redoBtn, #flipBtn');
+  const icon = button?.querySelector('.anim-icon');
+  if (!icon) return;
+
+  icon.classList.remove('is-playing');
+  icon.getBoundingClientRect(); // restart if clicked again mid-animation
+  icon.classList.add('is-playing');
+}, true);
+
+/* Play icons: shape -> circle -> spinning arcs while playing, then back again. */
+const playIcons = new Map();
+
+[
+  ['playNextFrameBtn', [[100,76],[320,207],[98,328]]],
+  ['playFullAnimationBtn', [[56,94],[156,155],[157,95],[338,206],[155,307],[155,250],[55,305]]]
+].forEach(([id, corners]) => {
+  const button = document.getElementById(id);
+  const svg = button?.querySelector('svg');
+  if (!svg) return;
+
+  svg.setAttribute('viewBox', '40 40 310 310');
+  svg.setAttribute('class', 'play-icon');
+  svg.innerHTML = '<path/><g><path pathLength="1"/></g>';
+
+  // Outline points measured from the centre, so they can slide onto a circle.
+  const angleOf = ([x, y]) => (Math.atan2(y - 200, x - 200) + 2 * Math.PI) % (2 * Math.PI);
+  const angles = [...corners.map(angleOf),
+    ...Array.from({ length: 60 }, (_, i) => i * Math.PI / 30)].sort((a, b) => a - b);
+
+  const points = angles.map(angle => {
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    let radius = 0;
+    corners.forEach(([x1, y1], i) => {
+      const [x2, y2] = corners[(i + 1) % corners.length];
+      const ex = x2 - x1, ey = y2 - y1;
+      const cross = dx * ey - dy * ex;
+      if (Math.abs(cross) < 1e-6) return;
+      const t = ((x1 - 200) * ey - (y1 - 200) * ex) / cross;
+      const u = ((x1 - 200) * dy - (y1 - 200) * dx) / cross;
+      if (t > 0 && u >= -0.001 && u <= 1.001) radius = Math.max(radius, t);
+    });
+    return { dx, dy, radius };
+  });
+
+  const icon = {
+    button, points, progress: 0, playing: false, frame: null,
+    outline: svg.firstChild, spinner: svg.lastChild
+  };
+  playIcons.set(button, icon);
+  drawPlayIcon(icon, 0);
+});
+
+function drawPlayIcon(icon, time) {
+  const morph = Math.min(icon.progress / 0.6, 1);
+  const arcs = Math.max((icon.progress - 0.6) / 0.4, 0);
+  const cx = 200 - 8 * morph, cy = 200 - 8 * morph;
+
+  icon.outline.setAttribute('d', 'M' + icon.points.map(({ dx, dy, radius }) => {
+    const r = radius + (120 - radius) * morph;
+    return `${(cx + dx * r).toFixed(1)} ${(cy + dy * r).toFixed(1)}`;
+  }).join('L') + 'Z');
+
+  // The inner arcs grow once the circle has formed.
+  const arc = icon.spinner.firstChild;
+  // Play Frame has one long arc; Play Full Animation has two short ones.
+  const single = icon.button.id === 'playNextFrameBtn';
+  const length = arcs * (single ? 200 : 80) / 360;
+  arc.setAttribute('d', 'M247 192A55 55 0 1 1 137 192A55 55 0 1 1 247 192');
+  arc.style.strokeDasharray = `${length} ${(single ? 1 : 0.5) - length}`;
+  arc.style.display = arcs > 0 ? '' : 'none';
+  icon.spinner.setAttribute('transform', `rotate(${(time / (single ? 2.7 : 2)) % 360} 192 192)`);
+}
+
+function setPlayIcon(button, playing) {
+  const icon = playIcons.get(button);
+  if (!icon || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  icon.playing = playing;
+  button.classList.add('is-playing');
+  if (icon.frame) return;
+
+  let last = performance.now();
+  const tick = now => {
+    const step = Math.max(now - last, 0) / 380;
+    last = now;
+    icon.progress = Math.min(Math.max(icon.progress + (icon.playing ? step : -step), 0), 1);
+    drawPlayIcon(icon, now);
+
+    if (icon.playing || icon.progress > 0) {
+      icon.frame = requestAnimationFrame(tick);
+    } else {
+      icon.frame = null;
+      button.classList.remove('is-playing');
+    }
+  };
+  icon.frame = requestAnimationFrame(tick);
+}
