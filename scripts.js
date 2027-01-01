@@ -10294,7 +10294,10 @@ document.getElementById('exportBtn').addEventListener(
       if (!exportName) return;
 
       if (exportChoice === 'mp4') {
-        await exportAnimatedVideo(board, exportName);
+        await exportAnimatedVideo(
+          board.querySelector('.pitch'),
+          exportName
+        );
         return;
       }
 
