@@ -201,7 +201,7 @@
     background: #244a70;
   }
 
-  /* ---------- 3. Top buttons (Undo, Redo, Reset) ---------- */
+  /* ---------- 3. Top buttons (Undo, Redo, Reset, Flip) ---------- */
   .workspace-toolbar {
     display: flex;
     flex: 0 0 auto;
@@ -238,25 +238,16 @@
   }
   .view-actions #undoBtn,
   .view-actions #redoBtn,
-  .view-actions #resetFieldBtn {
+  .view-actions #resetFieldBtn,
+  .view-actions #flipBtn {
     flex: 0 0 auto;
     min-height: 30px;
-    padding: 5px 10px;
+    padding: 5px 8px;
   }
   .view-actions .btn:focus-visible {
     outline: 2px solid #fff;
     outline-offset: -2px;
   }
-  /* Flip shows only if it sits inside a dock panel */
-  #flipBtn {
-    display: none !important;
-  }
-  .mobile-dock-panel #flipBtn {
-    display: inline-flex !important;
-    flex: 0 0 auto;
-    width: 90px;
-  }
-
   /* ---------- 4. Pitch ---------- */
   .pitch-stage,
   .pitch-stage.vertical,
@@ -595,6 +586,46 @@
   /* Upright pitch is automatic on phones */
   #mobileSettingsPanel .switch-row:has(#fieldOrientationToggle) {
     display: none !important;
+  }
+
+  /* Team Tools stays open here and drags sideways like Additional Tools */
+  #mobileTeamPanel .sidebar-section {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  #mobileTeamPanel .sidebar-section-content {
+    display: flex !important;
+    max-height: none !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  /* "Home formation" / "Away formation" in front of the button */
+  #mobileTeamPanel :is(#homeFormationSetting, #awayFormationSetting):not([hidden]) {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+  }
+  #mobileTeamPanel .field-label {
+    margin: 0;
+    color: #fff;
+  }
+  #mobileTeamPanel .team-color-row:not([hidden]) {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 8px;
+  }
+  #mobileTeamPanel .team-color-field {
+    width: 80px;
+  }
+  #mobileTeamPanel .tactcl-dropdown-formation {
+    width: 100px;
+  }
+  #mobileTeamPanel .tactcl-dropdown-trigger {
+    min-height: 32px;
+    padding: 5px 10px;
   }
 
   /* ---------- 7. Board tools ---------- */

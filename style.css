@@ -5993,3 +5993,153 @@ html.view-switching *::after {
   overflow: visible;
 }
 .animation-actions .btn.is-playing:disabled { opacity: 1; }
+
+/* =========================================================
+   POP-UPS MATCH THE BOARD
+   Export, rename, name board, login, My Tactics, settings.
+   Same blue panel, light controls and purple selection
+   as the sidebar.
+   ========================================================= */
+
+.auth-overlay,
+.tactcl-dialog-overlay {
+  background: rgba(20, 27, 46, 0.6);
+}
+
+.auth-modal,
+.tactcl-dialog {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(20, 27, 46, 0.35);
+}
+
+.auth-modal h2,
+.tactcl-dialog h2 {
+  font-size: 18px;
+}
+
+.auth-modal > p:not(.auth-switch),
+.tactcl-dialog p,
+.settings-help,
+.settings-optional,
+.auth-switch,
+.tactcl-dialog-brand span {
+  color: #d2dbe8;
+}
+
+.auth-modal label {
+  color: #fff;
+  font-size: 11px;
+}
+
+/* Inputs look like the sidebar inputs */
+.auth-modal input,
+.account-settings-modal textarea,
+.tactcl-dialog input {
+  background: var(--button);
+  border: 1px solid #e1e6ec;
+  border-radius: 6px;
+  color: #263449;
+}
+
+.auth-modal input::placeholder,
+.account-settings-modal textarea::placeholder,
+.tactcl-dialog input::placeholder {
+  color: #56637a;
+}
+
+.auth-modal input:focus,
+.account-settings-modal textarea:focus,
+.tactcl-dialog input:focus {
+  border-color: #37259a;
+  box-shadow: 0 0 0 2px #a092f0;
+}
+
+.tactcl-dialog input.dialog-invalid {
+  border-color: #d00000;
+}
+
+/* Main action: the purple used for selected tools */
+.auth-submit,
+.tactcl-dialog-confirm {
+  background: #37259a;
+  border: 1px solid #a092f0;
+  border-radius: 6px;
+  color: #fff;
+}
+
+.auth-submit:hover,
+.tactcl-dialog-confirm:hover {
+  background: #2b1c7d;
+}
+
+/* Secondary buttons and export choices look like board tools */
+.tactcl-dialog-cancel,
+.tactcl-dialog-choice,
+.saved-tactic-rename,
+.saved-tactic-share {
+  background: var(--button);
+  border: 1px solid #e5e9ee;
+  border-radius: 6px;
+  color: #263449;
+}
+
+.tactcl-dialog-cancel:hover,
+.tactcl-dialog-choice:hover,
+.saved-tactic-rename:hover,
+.saved-tactic-share:hover {
+  background: #c3cbd6;
+  border-color: #37259a;
+  color: #171044;
+}
+
+.tactcl-dialog-choice small {
+  color: #455267;
+}
+
+.tactcl-dialog-choice-icon {
+  background: #c3cbd6;
+  color: #37259a;
+}
+
+.auth-close,
+.tactcl-dialog-close,
+.auth-switch button {
+  color: #fff;
+}
+
+.auth-close:hover,
+.tactcl-dialog-close:hover {
+  background: rgba(160, 146, 240, 0.25);
+}
+
+.auth-terms-label a {
+  color: #fff;
+}
+
+.auth-switch {
+  border-top-color: var(--line);
+}
+
+.auth-modal button:focus-visible,
+.tactcl-dialog button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Pop-ups sit above everything, including Team Tools (z-index 1002). */
+.auth-overlay {
+  z-index: 10000;
+}
+
+.tactcl-dialog-overlay {
+  z-index: 10001; /* Rename can open on top of My Tactics */
+}
+
+/* Undo, Redo, Flip and Reset hover matches Game Format / Pitch View. */
+.view-actions .btn:hover {
+  background: #b6bbd8;
+  border-color: var(--navy);
+  color: var(--navy);
+}
